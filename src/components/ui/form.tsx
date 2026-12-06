@@ -1,0 +1,107 @@
+"use client";
+import { useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+
+/** Shared text/select/date control style; also used by FilterBar so every control lines up. */
+export const control =
+  "block w-full rounded-[var(--radius-control)] border-0 bg-ink-950/50 px-3 py-2 text-sm text-pearl shadow-xs ring-1 ring-inset ring-pearl/[0.12] placeholder:text-slate-400 hover:ring-pearl/25 focus:bg-ink-950/70 focus:ring-2 focus:ring-inset focus:ring-coral focus:outline-none disabled:bg-pearl/[0.03] disabled:text-slate-500";
+const invalid = "ring-red-400 focus:ring-red-500";
+
+export function Field({ label, error, hint, required, children, className = "" }: { label: string; error?: string[] | string; hint?: string; required?: boolean; children: ReactNode; className?: string }) {
+  const msg = Array.isArray(error) ? error[0] : error;
+  return (
+    <label className={`block ${className}`}>
+      <span className="mb-1.5 block text-[13px] font-medium text-slate-700">
+        {label}
+        {required && <span className="ml-0.5 text-red-500">*</span>}
+      </span>
+      {children}
+      {msg ? <span className="mt-1 block text-xs text-red-600">{msg}</span> : hint ? <span className="mt-1 block text-xs text-slate-500">{hint}</span> : null}
+    </label>
+  );
+}
+
+export function Input({ invalid: bad, className = "", ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
+  return <input className={`${control} ${bad ? invalid : ""} ${className}`} {...rest} />;
+}
+
+export function Textarea({ invalid: bad, className = "", ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }) {
+  return <textarea className={`${control} ${bad ? invalid : ""} ${className}`} rows={4} {...rest} />;
+}
+
+export function Select({ invalid: bad, className = "", children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }) {
+  return (
+    <select className={`${control} pr-8 ${bad ? invalid : ""} ${className}`} {...rest}>
+      {children}
+    </select>
+  );
+}
+
+/** Multi-select rendered as toggle chips (works well for ≤ ~30 options). */
+export function ChipSelect({ options, value, onChange, invalid: bad }: { options: { id: string; name: string }[]; value: string[]; onChange: (v: string[]) => void; invalid?: boolean }) {
+  return (
+    <div className={`flex flex-wrap gap-1.5 rounded-md p-2 ring-1 ring-inset ${bad ? "ring-red-400" : "ring-slate-300"} bg-white`}>
+      {options.length === 0 && <span className="px-1 text-xs text-slate-400">No options available</span>}
+      {options.map((o) => {
+        const on = value.includes(o.id);
+        return (
+          <button
+            type="button"
+            key={o.id}
+            aria-pressed={on}
+            onClick={() => onChange(on ? value.filter((x) => x !== o.id) : [...value, o.id])}
+            className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${on ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
+          >
+            {o.name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Free-text tag entry (Enter or comma to add). */
+export function TagInput({ value, onChange, placeholder }: { value: string[]; onChange: (v: string[]) => void; placeholder?: string }) {
+  const [draft, setDraft] = useState("");
+  const add = () => {
+    const t = draft.trim().replace(/,$/, "");
+    if (t && !value.includes(t)) onChange([...value, t]);
+    setDraft("");
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius-control)] bg-ink-950/50 p-1.5 ring-1 ring-inset ring-pearl/[0.12] focus-within:ring-2 focus-within:ring-coral">
+      {value.map((t) => (
+        <span key={t} className="inline-flex items-center gap-1 rounded bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800">
+          {t}
+          <button type="button" aria-label={`Remove ${t}`} onClick={() => onChange(value.filter((x) => x !== t))} className="text-brand-500 hover:text-brand-800">
+            ×
+          </button>
+        </span>
+      ))}
+      <input
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === ",") {
+            e.preventDefault();
+            add();
+          } else if (e.key === "Backspace" && !draft && value.length) onChange(value.slice(0, -1));
+        }}
+        onBlur={add}
+        placeholder={value.length ? "" : placeholder}
+        className="min-w-24 flex-1 border-0 bg-transparent px-1.5 py-1 text-sm outline-none focus:ring-0"
+      />
+    </div>
+  );
+}
+
+export function FormSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-x-8 gap-y-4 border-b border-slate-200 py-6 first:pt-0 last:border-0 md:grid-cols-3">
+      <div>
+        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+        {description && <p className="mt-1 text-xs leading-relaxed text-slate-500">{description}</p>}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 md:col-span-2">{children}</div>
+    </section>
+  );
+}

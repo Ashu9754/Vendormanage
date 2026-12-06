@@ -1,0 +1,11 @@
+node_modules
+.next
+.env
+.env.*
+!.env.example
+coverage
+tests
+docs/LOCAL_QA_ACCOUNTS.md
+*.log
+tsconfig.tsbuildinfo
+.git

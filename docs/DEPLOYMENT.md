@@ -1,0 +1,104 @@
+# Deployment guide
+
+The portal runs as three processes built from one `Dockerfile`:
+
+| Target    | What it runs                                    | Scale                     |
+|-----------|-------------------------------------------------|---------------------------|
+| `web`     | Next.js standalone server (`node server.js`)    | 1..n behind a TLS proxy   |
+| `worker`  | BullMQ import/report worker + email dispatcher  | 1..n (jobs are claimed with `SKIP LOCKED`, safe in parallel) |
+| `migrate` | `prisma migrate deploy` (one-shot)              | once per release, before `web`/`worker` |
+
+Dependencies: PostgreSQL 16 (with the `pg_trgm` extension available) and Redis 7.
+
+## 1. Environment variables
+
+Validated at start-up by `src/lib/env.ts`. In production an invalid value stops the process with the variable **names** only (values are never printed).
+
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | yes | `postgresql://user:pass@host:5432/tsb_portal?schema=public`. Must not use the dev password in production. Add `&connection_limit=10` per web instance as needed. |
+| `APP_URL` | yes | Public base URL, `https://…` in production. Used in emails (reset links) and as an allowed `Origin` for state-changing requests. |
+| `REDIS_URL` | yes (prod) | `redis://:password@host:6379/0` (or `rediss://`). Durable import queue and shared rate limits. |
+| `IMPORT_WORKER_EMBEDDED` | no | `true` runs the worker and email dispatcher inside the web process (dev / single instance). Use `false` with separate `worker` containers. |
+| `IMPORT_WORKER_CONCURRENCY` | no | Jobs per worker process (default 2). |
+| `IMPORT_QUEUE_DRIVER` | no | `inline` only for tests. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | no | Outgoing email. Without `SMTP_HOST` email notifications are marked SKIPPED (in-app notifications still work) and password-reset links are logged in dev only. `SMTP_FROM` is required when `SMTP_HOST` is set. |
+| `LOG_LEVEL` | no | `debug` / `info` (default) / `warn` / `error`. |
+| `SERVICE_NAME` | no | Label in structured logs (`web`, `worker`). |
+| `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD` | first install only | Used by `npm run db:seed` to create the first Super Admin. Remove afterwards and change the password at first login. |
+
+Keep secrets in the platform's secret store or in `.env.production` with `chmod 600`; `.env*` files are git- and docker-ignored.
+
+## 2. First install
+
+```powershell
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d postgres redis
+docker compose -f docker-compose.prod.yml --env-file .env.production run --rm migrate
+docker compose -f docker-compose.prod.yml --env-file .env.production run --rm worker npx prisma db seed
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d web worker
+```
+
+Put a reverse proxy (nginx, Caddy, a cloud load balancer) in front of `web` for TLS. It must forward `Host` (or `X-Forwarded-Host`) unchanged, because the CSRF check compares it with the request `Origin`. Request bodies up to 10 MB must be allowed (upload limit).
+
+## 3. Migration workflow
+
+* Migrations live in `prisma/migrations/*` and are **forward-only**. Several contain hand-written SQL (sequences, ID triggers, append-only triggers, CHECK constraints, trigram indexes) that `prisma migrate dev` would not produce, so never regenerate or squash them.
+* New migration: change `schema.prisma`, create `prisma/migrations/<timestamp>_<name>/migration.sql` with `npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --script`, review it, add any SQL-only objects, and run `npx prisma migrate deploy` locally and in CI.
+* Release order: **back up → migrate → deploy web/worker**. Migrations must stay backward-compatible with the previous app version (add columns as nullable or with defaults; drop only in a later release) so a rollback of the app never needs a schema rollback.
+* `/api/health/ready` returns 503 while a migration is failed or unfinished.
+
+## 4. Health checks and monitoring
+
+| Endpoint | Use | Response |
+|---|---|---|
+| `GET /api/health` | liveness | `200 {"status":"ok"}`. No dependencies are checked. |
+| `GET /api/health/ready` | readiness / load-balancer | `200` when the DB, migrations and Redis (if configured) are healthy, else `503` with which check failed. |
+| Dashboard → System health (Super Admin) | operators | DB latency, Redis, queue counts, stuck jobs (>15 min), email backlog/failures, last migration, SMTP status. |
+
+Logs are one JSON object per line on stdout (`level`, `msg`, `time`, `service`, context). Passwords, tokens, cookies, bank and UPI details, transaction references and credentials inside URLs are redacted by `src/lib/logger.ts`. Every unhandled server error is logged by `onRequestError` (`src/instrumentation.ts`) and `errorResponse`. Ship stdout to your log platform and alert on `"level":"error"`, on readiness failures and on `failedEmails` / `stuckJobs` > 0.
+
+## 5. Backups and recovery
+
+All business data **and the original uploaded client reports** (`ReportFile.content`, byte-for-byte with SHA-256) live in PostgreSQL, so a database backup is a complete backup. Redis holds only queue state: jobs are rebuilt from the database (`AssignmentImportRun` / `ClientReport` status) and can be retried from the UI.
+
+* **Nightly logical backup** (keep 30 days, copy off-host and encrypt at rest):
+  ```powershell
+  docker compose -f docker-compose.prod.yml exec -T postgres pg_dump -U $env:POSTGRES_USER -d tsb_portal -Fc -f /backups/tsb_portal_$(Get-Date -Format yyyyMMdd_HHmm).dump
+  ```
+* **Point-in-time recovery**: on a managed database enable automated backups + PITR (7–35 days). Self-hosted: WAL archiving (`archive_mode=on`, e.g. pgBackRest or WAL-G).
+* **Restore** into an empty database, then start the app (migrations are already in the dump):
+  ```powershell
+  docker compose -f docker-compose.prod.yml exec -T postgres pg_restore -U $env:POSTGRES_USER -d tsb_portal --clean --if-exists /backups/<file>.dump
+  ```
+* **Test a restore monthly** into a scratch database and run `npm run finance:verify` against it (read-only; exits 1 if any stored payout or payable differs from the recalculation).
+* Financial and audit history is append-only (DB triggers). Never "fix" data by deleting rows: use adjustments and reversals.
+
+## 6. File storage
+
+Uploaded spreadsheets and documents are parsed in memory (10 MB limit) and the originals are stored in PostgreSQL (`ReportFile`). No shared disk is needed, so web and worker containers are stateless. If storage grows significantly, move `ReportFile.content` to S3-compatible object storage, keeping the `sha256` column for integrity checks. That change is not implemented.
+
+## 7. Queue and worker deployment
+
+* Run `worker` containers with `IMPORT_WORKER_EMBEDDED=false` on `web`. Each worker also runs the email dispatcher (every 30 s). Several dispatchers are safe because rows are claimed with `FOR UPDATE SKIP LOCKED`.
+* Workers shut down gracefully on SIGTERM (they finish the current row transaction). Rows already committed are never redone: every row is idempotent.
+* A job that crashes mid-way is resumable: re-queue it from the import page ("Retry failed rows" / re-process report).
+
+## 8. CI/CD
+
+`.github/workflows/ci.yml`: Postgres and Redis services → `prisma migrate deploy` → lint → typecheck → full test suite → production build. On `main` it builds the `web`, `worker` and `migrate` images tagged with the commit SHA. Add your registry push and deploy step there. Deploy only images whose CI run passed.
+
+## 9. Rollback
+
+1. App rollback: redeploy the previous image tags (`web` and `worker` together). Schema changes are backward-compatible (section 3), so no DB action is needed.
+2. Bad migration: fix forward with a new migration. If data was damaged, restore the pre-release backup (or PITR to just before the release) into a new database, verify, and switch `DATABASE_URL`.
+3. Financial corrections after a rollback: run `npm run finance:verify`, then `npm run finance:recalc` if it reports differences. It records revisions and RECALCULATION adjustments and never rewrites paid history.
+
+## 10. Production checklist
+
+- [ ] `APP_URL` is https and the proxy terminates TLS (HSTS is sent in production).
+- [ ] Strong unique passwords for Postgres, Redis and the first Super Admin. Seed variables removed after the first login.
+- [ ] `/api/health/ready` is wired to the load balancer.
+- [ ] Nightly backups are running and a restore has been tested.
+- [ ] SMTP configured, or email notifications are accepted as in-app only.
+- [ ] Log shipping and error alerts are configured.
+- [ ] At least one `worker` is running (`IMPORT_WORKER_EMBEDDED=false` on web).

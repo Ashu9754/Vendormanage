@@ -1,0 +1,52 @@
+# Production-style stack for a single host. Secrets come from .env.production
+# (never committed). For managed Postgres/Redis, delete those services and point
+# DATABASE_URL / REDIS_URL at the managed endpoints.
+name: tsb-portal
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tsb_portal
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data, ./backups:/backups]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d tsb_portal"], interval: 10s, retries: 10 }
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD}"]
+    volumes: [redisdata:/data]
+    healthcheck: { test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping"], interval: 10s, retries: 10 }
+    environment: { REDIS_PASSWORD: "${REDIS_PASSWORD}" }
+
+  migrate:
+    build: { context: ., target: migrate }
+    env_file: .env.production
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+
+  web:
+    build: { context: ., target: web }
+    env_file: .env.production
+    environment: { NODE_ENV: production, IMPORT_WORKER_EMBEDDED: "false" }
+    restart: unless-stopped
+    ports: ["127.0.0.1:3000:3000"] # put a TLS-terminating reverse proxy in front
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: { context: ., target: worker }
+    env_file: .env.production
+    environment: { NODE_ENV: production, IMPORT_WORKER_CONCURRENCY: "2" }
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:

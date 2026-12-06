@@ -1,26 +1,345 @@
 @import "tailwindcss";
 
+/*
+ * TSB design tokens: Ink Navy, Pearl White, Electric Coral.
+ *
+ * The whole UI is written with Tailwind's slate / white / brand / status
+ * scales, so the theme is applied here, centrally, by redefining those scales:
+ *   white  -> raised navy surface (cards, inputs, menus)
+ *   slate  -> navy (50-300: tints, borders) ... pearl (500-950: text)
+ *   brand  -> electric coral (CTAs, links, active states, focus)
+ *   status -> desaturated hues readable on navy (light text on dark tints)
+ * Components therefore need no per-page colour changes.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --navy: #141b2d; /* Ink Navy: page background */
+  --pearl: #f4f1ea; /* Pearl White: headings and text */
+  --coral: #ff5a4e; /* Electric Coral: accent */
+  --surface: #1b2337; /* cards and containers */
+  --line: #2a3349; /* navy-grey borders */
+  color-scheme: dark;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@theme {
+  --color-navy: #141b2d;
+  --color-pearl: #f4f1ea;
+  --color-coral: #ff5a4e;
+  --color-surface: #1b2337;
+  --color-line: #2a3349;
+
+  --color-white: #1b2337;
+  --color-black: #0b0f1a;
+
+  --color-ink-950: #0e1322;
+  --color-ink-900: #141b2d;
+  --color-ink-800: #1b2337;
+  --color-ink-700: #263049;
+
+  --color-slate-50: #1f2840;
+  --color-slate-100: #252f46;
+  --color-slate-200: #2a3349;
+  --color-slate-300: #3a4560;
+  --color-slate-400: #8c92a4;
+  --color-slate-500: #a2a6b3;
+  --color-slate-600: #bdbfc5;
+  --color-slate-700: #d3d2cf;
+  --color-slate-800: #e6e3dc;
+  --color-slate-900: #f4f1ea;
+  --color-slate-950: #fbf9f5;
+  --color-gray-50: #1f2840;
+  --color-gray-100: #252f46;
+  --color-gray-200: #2a3349;
+  --color-gray-300: #3a4560;
+  --color-gray-400: #8c92a4;
+  --color-gray-500: #a2a6b3;
+  --color-gray-600: #bdbfc5;
+  --color-gray-700: #d3d2cf;
+  --color-gray-800: #e6e3dc;
+  --color-gray-900: #f4f1ea;
+
+  --color-brand-50: color-mix(in srgb, #ff5a4e 12%, #1b2337);
+  --color-brand-100: color-mix(in srgb, #ff5a4e 20%, #1b2337);
+  --color-brand-200: color-mix(in srgb, #ff5a4e 34%, #1b2337);
+  --color-brand-300: color-mix(in srgb, #ff5a4e 55%, #1b2337);
+  --color-brand-400: #ff7a70;
+  --color-brand-500: #ff5a4e;
+  --color-brand-600: #ff5a4e;
+  --color-brand-700: #ff7468;
+  --color-brand-800: #ff9d95;
+  --color-brand-900: #ffc4bf;
+  --color-brand-950: #ffe1de;
+
+  --color-emerald-50: color-mix(in srgb, #34C38F 12%, var(--surface));
+  --color-emerald-100: color-mix(in srgb, #34C38F 18%, var(--surface));
+  --color-emerald-200: color-mix(in srgb, #34C38F 30%, var(--surface));
+  --color-emerald-300: color-mix(in srgb, #34C38F 50%, var(--surface));
+  --color-emerald-400: color-mix(in srgb, #34C38F 88%, var(--pearl));
+  --color-emerald-500: #34C38F;
+  --color-emerald-600: color-mix(in srgb, #34C38F 85%, var(--pearl));
+  --color-emerald-700: color-mix(in srgb, #34C38F 72%, var(--pearl));
+  --color-emerald-800: color-mix(in srgb, #34C38F 60%, var(--pearl));
+  --color-emerald-900: color-mix(in srgb, #34C38F 48%, var(--pearl));
+  --color-emerald-950: color-mix(in srgb, #34C38F 40%, var(--pearl));
+
+  --color-green-50: color-mix(in srgb, #34C38F 12%, var(--surface));
+  --color-green-100: color-mix(in srgb, #34C38F 18%, var(--surface));
+  --color-green-200: color-mix(in srgb, #34C38F 30%, var(--surface));
+  --color-green-300: color-mix(in srgb, #34C38F 50%, var(--surface));
+  --color-green-400: color-mix(in srgb, #34C38F 88%, var(--pearl));
+  --color-green-500: #34C38F;
+  --color-green-600: color-mix(in srgb, #34C38F 85%, var(--pearl));
+  --color-green-700: color-mix(in srgb, #34C38F 72%, var(--pearl));
+  --color-green-800: color-mix(in srgb, #34C38F 60%, var(--pearl));
+  --color-green-900: color-mix(in srgb, #34C38F 48%, var(--pearl));
+  --color-green-950: color-mix(in srgb, #34C38F 40%, var(--pearl));
+
+  --color-red-50: color-mix(in srgb, #F26D78 12%, var(--surface));
+  --color-red-100: color-mix(in srgb, #F26D78 18%, var(--surface));
+  --color-red-200: color-mix(in srgb, #F26D78 30%, var(--surface));
+  --color-red-300: color-mix(in srgb, #F26D78 50%, var(--surface));
+  --color-red-400: color-mix(in srgb, #F26D78 88%, var(--pearl));
+  --color-red-500: #F26D78;
+  --color-red-600: color-mix(in srgb, #F26D78 85%, var(--pearl));
+  --color-red-700: color-mix(in srgb, #F26D78 72%, var(--pearl));
+  --color-red-800: color-mix(in srgb, #F26D78 60%, var(--pearl));
+  --color-red-900: color-mix(in srgb, #F26D78 48%, var(--pearl));
+  --color-red-950: color-mix(in srgb, #F26D78 40%, var(--pearl));
+
+  --color-rose-50: color-mix(in srgb, #F26D78 12%, var(--surface));
+  --color-rose-100: color-mix(in srgb, #F26D78 18%, var(--surface));
+  --color-rose-200: color-mix(in srgb, #F26D78 30%, var(--surface));
+  --color-rose-300: color-mix(in srgb, #F26D78 50%, var(--surface));
+  --color-rose-400: color-mix(in srgb, #F26D78 88%, var(--pearl));
+  --color-rose-500: #F26D78;
+  --color-rose-600: color-mix(in srgb, #F26D78 85%, var(--pearl));
+  --color-rose-700: color-mix(in srgb, #F26D78 72%, var(--pearl));
+  --color-rose-800: color-mix(in srgb, #F26D78 60%, var(--pearl));
+  --color-rose-900: color-mix(in srgb, #F26D78 48%, var(--pearl));
+  --color-rose-950: color-mix(in srgb, #F26D78 40%, var(--pearl));
+
+  --color-amber-50: color-mix(in srgb, #F2B84B 12%, var(--surface));
+  --color-amber-100: color-mix(in srgb, #F2B84B 18%, var(--surface));
+  --color-amber-200: color-mix(in srgb, #F2B84B 30%, var(--surface));
+  --color-amber-300: color-mix(in srgb, #F2B84B 50%, var(--surface));
+  --color-amber-400: color-mix(in srgb, #F2B84B 88%, var(--pearl));
+  --color-amber-500: #F2B84B;
+  --color-amber-600: color-mix(in srgb, #F2B84B 85%, var(--pearl));
+  --color-amber-700: color-mix(in srgb, #F2B84B 72%, var(--pearl));
+  --color-amber-800: color-mix(in srgb, #F2B84B 60%, var(--pearl));
+  --color-amber-900: color-mix(in srgb, #F2B84B 48%, var(--pearl));
+  --color-amber-950: color-mix(in srgb, #F2B84B 40%, var(--pearl));
+
+  --color-yellow-50: color-mix(in srgb, #F2CC5B 12%, var(--surface));
+  --color-yellow-100: color-mix(in srgb, #F2CC5B 18%, var(--surface));
+  --color-yellow-200: color-mix(in srgb, #F2CC5B 30%, var(--surface));
+  --color-yellow-300: color-mix(in srgb, #F2CC5B 50%, var(--surface));
+  --color-yellow-400: color-mix(in srgb, #F2CC5B 88%, var(--pearl));
+  --color-yellow-500: #F2CC5B;
+  --color-yellow-600: color-mix(in srgb, #F2CC5B 85%, var(--pearl));
+  --color-yellow-700: color-mix(in srgb, #F2CC5B 72%, var(--pearl));
+  --color-yellow-800: color-mix(in srgb, #F2CC5B 60%, var(--pearl));
+  --color-yellow-900: color-mix(in srgb, #F2CC5B 48%, var(--pearl));
+  --color-yellow-950: color-mix(in srgb, #F2CC5B 40%, var(--pearl));
+
+  --color-sky-50: color-mix(in srgb, #5AB4E5 12%, var(--surface));
+  --color-sky-100: color-mix(in srgb, #5AB4E5 18%, var(--surface));
+  --color-sky-200: color-mix(in srgb, #5AB4E5 30%, var(--surface));
+  --color-sky-300: color-mix(in srgb, #5AB4E5 50%, var(--surface));
+  --color-sky-400: color-mix(in srgb, #5AB4E5 88%, var(--pearl));
+  --color-sky-500: #5AB4E5;
+  --color-sky-600: color-mix(in srgb, #5AB4E5 85%, var(--pearl));
+  --color-sky-700: color-mix(in srgb, #5AB4E5 72%, var(--pearl));
+  --color-sky-800: color-mix(in srgb, #5AB4E5 60%, var(--pearl));
+  --color-sky-900: color-mix(in srgb, #5AB4E5 48%, var(--pearl));
+  --color-sky-950: color-mix(in srgb, #5AB4E5 40%, var(--pearl));
+
+  --color-blue-50: color-mix(in srgb, #6AA2F2 12%, var(--surface));
+  --color-blue-100: color-mix(in srgb, #6AA2F2 18%, var(--surface));
+  --color-blue-200: color-mix(in srgb, #6AA2F2 30%, var(--surface));
+  --color-blue-300: color-mix(in srgb, #6AA2F2 50%, var(--surface));
+  --color-blue-400: color-mix(in srgb, #6AA2F2 88%, var(--pearl));
+  --color-blue-500: #6AA2F2;
+  --color-blue-600: color-mix(in srgb, #6AA2F2 85%, var(--pearl));
+  --color-blue-700: color-mix(in srgb, #6AA2F2 72%, var(--pearl));
+  --color-blue-800: color-mix(in srgb, #6AA2F2 60%, var(--pearl));
+  --color-blue-900: color-mix(in srgb, #6AA2F2 48%, var(--pearl));
+  --color-blue-950: color-mix(in srgb, #6AA2F2 40%, var(--pearl));
+
+  --color-orange-50: color-mix(in srgb, #F59A57 12%, var(--surface));
+  --color-orange-100: color-mix(in srgb, #F59A57 18%, var(--surface));
+  --color-orange-200: color-mix(in srgb, #F59A57 30%, var(--surface));
+  --color-orange-300: color-mix(in srgb, #F59A57 50%, var(--surface));
+  --color-orange-400: color-mix(in srgb, #F59A57 88%, var(--pearl));
+  --color-orange-500: #F59A57;
+  --color-orange-600: color-mix(in srgb, #F59A57 85%, var(--pearl));
+  --color-orange-700: color-mix(in srgb, #F59A57 72%, var(--pearl));
+  --color-orange-800: color-mix(in srgb, #F59A57 60%, var(--pearl));
+  --color-orange-900: color-mix(in srgb, #F59A57 48%, var(--pearl));
+  --color-orange-950: color-mix(in srgb, #F59A57 40%, var(--pearl));
+
+  --color-violet-50: color-mix(in srgb, #A48BF0 12%, var(--surface));
+  --color-violet-100: color-mix(in srgb, #A48BF0 18%, var(--surface));
+  --color-violet-200: color-mix(in srgb, #A48BF0 30%, var(--surface));
+  --color-violet-300: color-mix(in srgb, #A48BF0 50%, var(--surface));
+  --color-violet-400: color-mix(in srgb, #A48BF0 88%, var(--pearl));
+  --color-violet-500: #A48BF0;
+  --color-violet-600: color-mix(in srgb, #A48BF0 85%, var(--pearl));
+  --color-violet-700: color-mix(in srgb, #A48BF0 72%, var(--pearl));
+  --color-violet-800: color-mix(in srgb, #A48BF0 60%, var(--pearl));
+  --color-violet-900: color-mix(in srgb, #A48BF0 48%, var(--pearl));
+  --color-violet-950: color-mix(in srgb, #A48BF0 40%, var(--pearl));
+
+  --color-purple-50: color-mix(in srgb, #A48BF0 12%, var(--surface));
+  --color-purple-100: color-mix(in srgb, #A48BF0 18%, var(--surface));
+  --color-purple-200: color-mix(in srgb, #A48BF0 30%, var(--surface));
+  --color-purple-300: color-mix(in srgb, #A48BF0 50%, var(--surface));
+  --color-purple-400: color-mix(in srgb, #A48BF0 88%, var(--pearl));
+  --color-purple-500: #A48BF0;
+  --color-purple-600: color-mix(in srgb, #A48BF0 85%, var(--pearl));
+  --color-purple-700: color-mix(in srgb, #A48BF0 72%, var(--pearl));
+  --color-purple-800: color-mix(in srgb, #A48BF0 60%, var(--pearl));
+  --color-purple-900: color-mix(in srgb, #A48BF0 48%, var(--pearl));
+  --color-purple-950: color-mix(in srgb, #A48BF0 40%, var(--pearl));
+
+  --color-teal-50: color-mix(in srgb, #3CC2B4 12%, var(--surface));
+  --color-teal-100: color-mix(in srgb, #3CC2B4 18%, var(--surface));
+  --color-teal-200: color-mix(in srgb, #3CC2B4 30%, var(--surface));
+  --color-teal-300: color-mix(in srgb, #3CC2B4 50%, var(--surface));
+  --color-teal-400: color-mix(in srgb, #3CC2B4 88%, var(--pearl));
+  --color-teal-500: #3CC2B4;
+  --color-teal-600: color-mix(in srgb, #3CC2B4 85%, var(--pearl));
+  --color-teal-700: color-mix(in srgb, #3CC2B4 72%, var(--pearl));
+  --color-teal-800: color-mix(in srgb, #3CC2B4 60%, var(--pearl));
+  --color-teal-900: color-mix(in srgb, #3CC2B4 48%, var(--pearl));
+  --color-teal-950: color-mix(in srgb, #3CC2B4 40%, var(--pearl));
+
+  --color-cyan-50: color-mix(in srgb, #4CC6DD 12%, var(--surface));
+  --color-cyan-100: color-mix(in srgb, #4CC6DD 18%, var(--surface));
+  --color-cyan-200: color-mix(in srgb, #4CC6DD 30%, var(--surface));
+  --color-cyan-300: color-mix(in srgb, #4CC6DD 50%, var(--surface));
+  --color-cyan-400: color-mix(in srgb, #4CC6DD 88%, var(--pearl));
+  --color-cyan-500: #4CC6DD;
+  --color-cyan-600: color-mix(in srgb, #4CC6DD 85%, var(--pearl));
+  --color-cyan-700: color-mix(in srgb, #4CC6DD 72%, var(--pearl));
+  --color-cyan-800: color-mix(in srgb, #4CC6DD 60%, var(--pearl));
+  --color-cyan-900: color-mix(in srgb, #4CC6DD 48%, var(--pearl));
+  --color-cyan-950: color-mix(in srgb, #4CC6DD 40%, var(--pearl));
+
+  --color-lime-50: color-mix(in srgb, #A8D25A 12%, var(--surface));
+  --color-lime-100: color-mix(in srgb, #A8D25A 18%, var(--surface));
+  --color-lime-200: color-mix(in srgb, #A8D25A 30%, var(--surface));
+  --color-lime-300: color-mix(in srgb, #A8D25A 50%, var(--surface));
+  --color-lime-400: color-mix(in srgb, #A8D25A 88%, var(--pearl));
+  --color-lime-500: #A8D25A;
+  --color-lime-600: color-mix(in srgb, #A8D25A 85%, var(--pearl));
+  --color-lime-700: color-mix(in srgb, #A8D25A 72%, var(--pearl));
+  --color-lime-800: color-mix(in srgb, #A8D25A 60%, var(--pearl));
+  --color-lime-900: color-mix(in srgb, #A8D25A 48%, var(--pearl));
+  --color-lime-950: color-mix(in srgb, #A8D25A 40%, var(--pearl));
+
+  --color-indigo-50: color-mix(in srgb, #8C9CF5 12%, var(--surface));
+  --color-indigo-100: color-mix(in srgb, #8C9CF5 18%, var(--surface));
+  --color-indigo-200: color-mix(in srgb, #8C9CF5 30%, var(--surface));
+  --color-indigo-300: color-mix(in srgb, #8C9CF5 50%, var(--surface));
+  --color-indigo-400: color-mix(in srgb, #8C9CF5 88%, var(--pearl));
+  --color-indigo-500: #8C9CF5;
+  --color-indigo-600: color-mix(in srgb, #8C9CF5 85%, var(--pearl));
+  --color-indigo-700: color-mix(in srgb, #8C9CF5 72%, var(--pearl));
+  --color-indigo-800: color-mix(in srgb, #8C9CF5 60%, var(--pearl));
+  --color-indigo-900: color-mix(in srgb, #8C9CF5 48%, var(--pearl));
+  --color-indigo-950: color-mix(in srgb, #8C9CF5 40%, var(--pearl));
+
+  --color-fuchsia-50: color-mix(in srgb, #E07BD8 12%, var(--surface));
+  --color-fuchsia-100: color-mix(in srgb, #E07BD8 18%, var(--surface));
+  --color-fuchsia-200: color-mix(in srgb, #E07BD8 30%, var(--surface));
+  --color-fuchsia-300: color-mix(in srgb, #E07BD8 50%, var(--surface));
+  --color-fuchsia-400: color-mix(in srgb, #E07BD8 88%, var(--pearl));
+  --color-fuchsia-500: #E07BD8;
+  --color-fuchsia-600: color-mix(in srgb, #E07BD8 85%, var(--pearl));
+  --color-fuchsia-700: color-mix(in srgb, #E07BD8 72%, var(--pearl));
+  --color-fuchsia-800: color-mix(in srgb, #E07BD8 60%, var(--pearl));
+  --color-fuchsia-900: color-mix(in srgb, #E07BD8 48%, var(--pearl));
+  --color-fuchsia-950: color-mix(in srgb, #E07BD8 40%, var(--pearl));
+
+  --color-pink-50: color-mix(in srgb, #EE82B4 12%, var(--surface));
+  --color-pink-100: color-mix(in srgb, #EE82B4 18%, var(--surface));
+  --color-pink-200: color-mix(in srgb, #EE82B4 30%, var(--surface));
+  --color-pink-300: color-mix(in srgb, #EE82B4 50%, var(--surface));
+  --color-pink-400: color-mix(in srgb, #EE82B4 88%, var(--pearl));
+  --color-pink-500: #EE82B4;
+  --color-pink-600: color-mix(in srgb, #EE82B4 85%, var(--pearl));
+  --color-pink-700: color-mix(in srgb, #EE82B4 72%, var(--pearl));
+  --color-pink-800: color-mix(in srgb, #EE82B4 60%, var(--pearl));
+  --color-pink-900: color-mix(in srgb, #EE82B4 48%, var(--pearl));
+  --color-pink-950: color-mix(in srgb, #EE82B4 40%, var(--pearl));
+
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.25);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 1px 2px -1px rgb(0 0 0 / 0.3);
+
+  --radius-card: 10px;
+  --radius-control: 6px;
+  --radius-chip: 4px;
+
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+@layer base {
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--pearl);
+  background-color: var(--navy);
+}
+
+::selection {
+  background: rgb(255 90 78 / 0.35);
+  color: var(--pearl);
+}
+
+/* Tabular figures for IDs, money and counts */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native dialogs (confirmations, forms) sit on a glass navy surface. */
+dialog {
+  background: var(--surface);
+  color: var(--pearl);
+}
+dialog::backdrop {
+  background: rgb(8 11 20 / 0.7);
+}
+dialog[open] {
+  animation: tsb-pop 160ms ease-out;
+}
+@keyframes tsb-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+:focus-visible {
+  outline: 2px solid var(--coral);
+  outline-offset: 2px;
+}
+
+/* Smooth, subtle micro-interactions everywhere colours change. */
+a, button, input, select, textarea, summary {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="month"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85);
+  cursor: pointer;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #2d3750; border-radius: 9999px; border: 2px solid var(--navy); }
+::-webkit-scrollbar-track { background: transparent; }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

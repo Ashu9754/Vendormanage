@@ -1,0 +1,53 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: tsb, POSTGRES_PASSWORD: ci_password, POSTGRES_DB: tsb_portal_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U tsb" --health-interval 5s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 20
+      mailpit:
+        image: axllent/mailpit:v1.27
+        ports: ["1026:1025", "8026:8025"]
+    env:
+      DATABASE_URL: postgresql://tsb:ci_password@localhost:5432/tsb_portal_test?schema=public
+      APP_URL: http://localhost:3000
+      TEST_REDIS_URL: redis://localhost:6379/1
+      IMPORT_QUEUE_DRIVER: inline
+      TEST_SMTP_HOST: 127.0.0.1
+      TEST_SMTP_PORT: "1026"
+      TEST_MAILPIT_API: http://127.0.0.1:8026
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Write .env.test from the CI environment
+        run: printf 'DATABASE_URL="%s"\nAPP_URL="%s"\nTEST_REDIS_URL="%s"\nIMPORT_QUEUE_DRIVER="inline"\n' "$DATABASE_URL" "$APP_URL" "$TEST_REDIS_URL" > .env.test
+      - run: npx prisma migrate deploy
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+        env: { NODE_ENV: production, APP_URL: "https://ci.invalid" }
+
+  images:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target web -t tsb-portal-web:${{ github.sha }} .
+      - run: docker build --target worker -t tsb-portal-worker:${{ github.sha }} .
+      - run: docker build --target migrate -t tsb-portal-migrate:${{ github.sha }} .
+      # Push to your registry here (docker/login-action + docker push), tagged by commit SHA so any release can be rolled back.

@@ -1,0 +1,1260 @@
+// TSB Work, Project, Candidate, Vendor & Finance Management Portal
+// Permanent business IDs (CAND-0001, VND-0001, TSB-PRJ-0001, ASN-00001) are
+// allocated server-side from PostgreSQL sequences (see migration SQL) and are
+// protected from modification by database triggers.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  PROJECT_MANAGER
+  FINANCE
+  VENDOR
+  CANDIDATE
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+  RESTRICTED
+}
+
+enum CandidateStatus {
+  PENDING_APPROVAL
+  ACTIVE
+  INACTIVE
+  RESTRICTED
+  REJECTED
+}
+
+enum VendorStatus {
+  PENDING_APPROVAL
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  REJECTED
+}
+
+enum ProjectStatus {
+  DRAFT
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+  ARCHIVED
+}
+
+enum AssignmentStatus {
+  ASSIGNED
+  ACTIVE
+  COMPLETED
+  REMOVED
+}
+
+// ───────────────────────────── Identity ─────────────────────────────
+
+model User {
+  notificationPreferences NotificationPreference[]
+  rateCards               RateCard[]                 @relation("RateCreator")
+  payablesCreated         Payable[]                  @relation("PayableCreator")
+  payablesApproved        Payable[]                  @relation("PayableApprover")
+  paymentsRecorded        PaymentTransaction[]       @relation("PaymentRecorder")
+  adjustmentsCreated      Adjustment[]               @relation("AdjustmentCreator")
+  adjustmentsApproved     Adjustment[]               @relation("AdjustmentApprover")
+  batchesCreated          PaymentBatch[]             @relation("BatchCreator")
+  batchesApproved         PaymentBatch[]             @relation("BatchApprover")
+  mappingEvents           ExternalIdMappingHistory[] @relation("MappingActor")
+  reports                 ClientReport[]             @relation("ReportUploader")
+  reportRuns              ClientReportRun[]          @relation("ReportRunTrigger")
+  reportTemplates         ReportMappingTemplate[]    @relation("TemplateCreator")
+  workRevisions           WorkRecordRevision[]       @relation("RevisionActor")
+  workStatusEvents        WorkStatusHistory[]        @relation("StatusActor")
+  id                      String                     @id @default(cuid())
+  email                   String                     @unique
+  passwordHash            String
+  name                    String
+  role                    Role
+  status                  UserStatus                 @default(PENDING)
+  lastLoginAt             DateTime?
+  createdAt               DateTime                   @default(now())
+  updatedAt               DateTime                   @updatedAt
+
+  sessions            Session[]
+  passwordResetTokens PasswordResetToken[]
+  candidate           Candidate?
+  vendor              Vendor?
+  managedProjects     ProjectManager[]
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+
+  approvedCandidates  Candidate[]           @relation("CandidateApprovedBy")
+  approvedVendors     Vendor[]              @relation("VendorApprovedBy")
+  createdProjects     Project[]             @relation("ProjectCreatedBy")
+  candidateAssignedBy CandidateAssignment[] @relation("AssignmentAssignedBy")
+  imports             AssignmentImport[]
+  importRuns          AssignmentImportRun[]
+
+  @@index([role, status])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  expiresAt  DateTime
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ───────────────────────────── Reference data ─────────────────────────────
+
+model Language {
+  rateCards   RateCard[]
+  workRecords WorkRecord[]
+  id          String       @id @default(cuid())
+  name        String       @unique
+  code        String       @unique
+
+  candidates  CandidateLanguage[]
+  projects    ProjectLanguage[]
+  assignments CandidateAssignment[]
+}
+
+model WorkType {
+  rateCards   RateCard[]
+  workRecords WorkRecord[]
+  id          String       @id @default(cuid())
+  name        String       @unique
+
+  projects    ProjectWorkType[]
+  assignments CandidateAssignment[]
+}
+
+model Client {
+  templates    ReportMappingTemplate[]
+  id           String                  @id @default(cuid())
+  name         String                  @unique
+  contactName  String?
+  contactEmail String?
+  isActive     Boolean                 @default(true)
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+
+  projects Project[]
+}
+
+model Platform {
+  templates ReportMappingTemplate[]
+  id        String                  @id @default(cuid())
+  name      String                  @unique
+  website   String?
+  isActive  Boolean                 @default(true)
+  createdAt DateTime                @default(now())
+  updatedAt DateTime                @updatedAt
+
+  projects    Project[]
+  assignments CandidateAssignment[]
+}
+
+// ───────────────────────────── Candidates ─────────────────────────────
+
+model Candidate {
+  payables        Payable[]
+  adjustments     Adjustment[]
+  workRecords     WorkRecord[]
+  id              String          @id @default(cuid())
+  code            String          @unique // CAND-0001, immutable
+  userId          String?         @unique
+  fullName        String
+  email           String          @unique
+  mobile          String
+  state           String
+  city            String
+  skills          String[]
+  experienceYears Decimal         @default(0) @db.Decimal(4, 1)
+  status          CandidateStatus @default(PENDING_APPROVAL)
+  vendorId        String?
+
+  // Payment details (visible only to Admin, Finance and the candidate)
+  bankAccountName   String?
+  bankAccountNumber String?
+  bankIfsc          String?
+  bankName          String?
+  upiId             String?
+
+  approvedById String?
+  approvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  user        User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  vendor      Vendor?               @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  approvedBy  User?                 @relation("CandidateApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  languages   CandidateLanguage[]
+  assignments CandidateAssignment[]
+
+  @@index([status])
+  @@index([vendorId])
+  @@index([state, city])
+  @@index([deletedAt])
+}
+
+model CandidateLanguage {
+  candidateId String
+  languageId  String
+
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  language  Language  @relation(fields: [languageId], references: [id], onDelete: Restrict)
+
+  @@id([candidateId, languageId])
+  @@index([languageId])
+}
+
+// ───────────────────────────── Vendors ─────────────────────────────
+
+model Vendor {
+  payables      Payable[]
+  adjustments   Adjustment[]
+  workRecords   WorkRecord[]
+  id            String       @id @default(cuid())
+  code          String       @unique // VND-0001, immutable
+  userId        String?      @unique
+  name          String
+  contactPerson String
+  email         String       @unique
+  mobile        String
+  address       String
+  gstin         String?      @unique
+  status        VendorStatus @default(PENDING_APPROVAL)
+
+  bankAccountName   String?
+  bankAccountNumber String?
+  bankIfsc          String?
+  bankName          String?
+
+  approvedById String?
+  approvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  user                 User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  approvedBy           User?                 @relation("VendorApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  candidates           Candidate[]
+  assignments          VendorAssignment[]
+  candidateAssignments CandidateAssignment[]
+
+  @@index([status])
+  @@index([deletedAt])
+}
+
+// ───────────────────────────── Projects ─────────────────────────────
+
+model Project {
+  rateCards         RateCard[]
+  payables          Payable[]
+  adjustments       Adjustment[]
+  reports           ClientReport[]
+  workRecords       WorkRecord[]
+  id                String         @id @default(cuid())
+  code              String         @unique // TSB-PRJ-0001, immutable
+  name              String
+  clientId          String
+  platformId        String?
+  category          String
+  description       String?
+  instructions      String?
+  startDate         DateTime?      @db.Date
+  endDate           DateTime?      @db.Date
+  currency          String         @default("INR") @db.Char(3)
+  candidateRate     Decimal        @db.Decimal(12, 2)
+  vendorRate        Decimal        @db.Decimal(12, 2)
+  clientBillingRate Decimal        @db.Decimal(12, 2)
+  status            ProjectStatus  @default(DRAFT)
+  createdById       String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  client               Client                @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  platform             Platform?             @relation(fields: [platformId], references: [id], onDelete: SetNull)
+  createdBy            User?                 @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  managers             ProjectManager[]
+  languages            ProjectLanguage[]
+  workTypes            ProjectWorkType[]
+  vendorAssignments    VendorAssignment[]
+  candidateAssignments CandidateAssignment[]
+  imports              AssignmentImport[]
+
+  @@index([status])
+  @@index([clientId])
+  @@index([platformId])
+}
+
+model ProjectManager {
+  projectId  String
+  userId     String
+  isPrimary  Boolean  @default(false)
+  assignedAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([projectId, userId])
+  @@index([userId])
+}
+
+model ProjectLanguage {
+  projectId  String
+  languageId String
+
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  language Language @relation(fields: [languageId], references: [id], onDelete: Restrict)
+
+  @@id([projectId, languageId])
+  @@index([languageId])
+}
+
+model ProjectWorkType {
+  projectId  String
+  workTypeId String
+
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  workType WorkType @relation(fields: [workTypeId], references: [id], onDelete: Restrict)
+
+  @@id([projectId, workTypeId])
+  @@index([workTypeId])
+}
+
+model VendorAssignment {
+  id         String           @id @default(cuid())
+  projectId  String
+  vendorId   String
+  status     AssignmentStatus @default(ASSIGNED)
+  assignedAt DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  vendor  Vendor  @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+
+  @@unique([projectId, vendorId])
+  @@index([vendorId])
+}
+
+model CandidateAssignment {
+  rateCards           RateCard[]
+  mappingHistory      ExternalIdMappingHistory[]
+  workRecords         WorkRecord[]
+  id                  String                     @id @default(cuid())
+  code                String                     @unique // ASN-00001, immutable
+  projectId           String
+  candidateId         String
+  vendorId            String?
+  languageId          String
+  workTypeId          String
+  platformId          String? // external platform; defaults to the project's platform
+  externalCandidateId String // the candidate's ID on the external platform, e.g. HIN-78291
+  assignmentDate      DateTime                   @default(dbgenerated("CURRENT_DATE")) @db.Date
+  status              AssignmentStatus           @default(ASSIGNED)
+  startDate           DateTime?                  @db.Date
+  endDate             DateTime?                  @db.Date
+  // Per-assignment rate overrides; null = inherit the project's rate.
+  candidateRate       Decimal?                   @db.Decimal(12, 2)
+  vendorRate          Decimal?                   @db.Decimal(12, 2)
+  clientBillingRate   Decimal?                   @db.Decimal(12, 2)
+  importId            String? // set when created/updated by a bulk import
+  assignedById        String?
+  createdAt           DateTime                   @default(now())
+  updatedAt           DateTime                   @updatedAt
+
+  project    Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  candidate  Candidate             @relation(fields: [candidateId], references: [id], onDelete: Restrict)
+  vendor     Vendor?               @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  language   Language              @relation(fields: [languageId], references: [id], onDelete: Restrict)
+  workType   WorkType              @relation(fields: [workTypeId], references: [id], onDelete: Restrict)
+  platform   Platform?             @relation(fields: [platformId], references: [id], onDelete: SetNull)
+  import     AssignmentImport?     @relation(fields: [importId], references: [id], onDelete: SetNull)
+  assignedBy User?                 @relation("AssignmentAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+  importRows AssignmentImportRow[]
+
+  // Idempotency: one assignment per candidate × language × work type in a project,
+  // and an external ID maps to exactly one assignment within a project.
+  @@unique([projectId, candidateId, languageId, workTypeId])
+  @@unique([projectId, externalCandidateId])
+  @@index([candidateId])
+  @@index([vendorId])
+  @@index([externalCandidateId])
+  @@index([platformId, externalCandidateId])
+  @@index([importId])
+}
+
+// ───────────────────────────── Bulk assignment imports ─────────────────────────────
+
+enum ImportStatus {
+  UPLOADED
+  VALIDATING
+  PROCESSING
+  PARTIALLY_SUCCESSFUL
+  COMPLETED
+  FAILED
+}
+
+enum ImportMode {
+  CREATE // new assignments only; identical rows are duplicates, conflicting rows fail
+  UPSERT // explicitly update an existing assignment's external ID / dates / status / rates
+}
+
+enum ImportRowStatus {
+  PENDING
+  SUCCESS
+  UPDATED
+  DUPLICATE
+  FAILED
+}
+
+enum ImportRunKind {
+  INITIAL
+  RETRY
+  RESUME
+}
+
+enum ImportRunStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model AssignmentImport {
+  id                String       @id @default(cuid())
+  code              String       @unique // IMP-00001, immutable
+  projectId         String? // default project for rows without a Project ID
+  fileName          String
+  fileType          String
+  fileSize          Int
+  mode              ImportMode   @default(CREATE)
+  status            ImportStatus @default(UPLOADED)
+  headers           String[]
+  columnMapping     Json?
+  totalRows         Int          @default(0)
+  successCount      Int          @default(0)
+  updatedCount      Int          @default(0)
+  failedCount       Int          @default(0)
+  duplicateCount    Int          @default(0)
+  pendingCount      Int          @default(0)
+  validationSummary Json?
+  validatedAt       DateTime?
+  lastError         String?
+  uploadedById      String
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  project     Project?              @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  uploadedBy  User                  @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  rows        AssignmentImportRow[]
+  runs        AssignmentImportRun[]
+  assignments CandidateAssignment[]
+
+  @@index([uploadedById])
+  @@index([projectId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model AssignmentImportRow {
+  id           String          @id @default(cuid())
+  importId     String
+  rowNumber    Int // spreadsheet row number (header = row 1)
+  raw          Json // original cells keyed by file header
+  data         Json // mapped values keyed by field; editable for failed rows
+  status       ImportRowStatus @default(PENDING)
+  errors       Json? // [{ field, message }]
+  assignmentId String?
+  runId        String?
+  attempts     Int             @default(0)
+  editedAt     DateTime?
+  editedById   String?
+  processedAt  DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  import     AssignmentImport     @relation(fields: [importId], references: [id], onDelete: Cascade)
+  assignment CandidateAssignment? @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  run        AssignmentImportRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+
+  @@unique([importId, rowNumber])
+  @@index([importId, status])
+  @@index([runId, status])
+}
+
+model AssignmentImportRun {
+  id             String          @id @default(cuid())
+  importId       String
+  kind           ImportRunKind
+  status         ImportRunStatus @default(QUEUED)
+  rowCount       Int             @default(0)
+  successCount   Int             @default(0)
+  updatedCount   Int             @default(0)
+  failedCount    Int             @default(0)
+  duplicateCount Int             @default(0)
+  attempts       Int             @default(0)
+  error          String?
+  triggeredById  String
+  queuedAt       DateTime        @default(now())
+  startedAt      DateTime?
+  finishedAt     DateTime?
+
+  import      AssignmentImport      @relation(fields: [importId], references: [id], onDelete: Cascade)
+  triggeredBy User                  @relation(fields: [triggeredById], references: [id], onDelete: Restrict)
+  rows        AssignmentImportRow[]
+
+  @@index([importId])
+}
+
+// ───────────────────────────── Notifications & audit ─────────────────────────────
+
+enum EmailStatus {
+  SKIPPED // email not wanted for this event (preference) or not applicable
+  PENDING // queued in the outbox
+  SENDING
+  SENT
+  FAILED
+}
+
+model Notification {
+  id            String      @id @default(cuid())
+  userId        String
+  type          String // event key, see src/lib/notify.ts NOTIFICATION_EVENTS
+  title         String
+  body          String?
+  link          String?
+  showInApp     Boolean     @default(true)
+  readAt        DateTime?
+  emailStatus   EmailStatus @default(SKIPPED)
+  emailAttempts Int         @default(0)
+  emailError    String?
+  emailedAt     DateTime?
+  /// When a dispatcher claimed the row (SENDING); stuck claims are retried after 10 minutes.
+  emailClaimedAt DateTime?
+  createdAt     DateTime    @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+  @@index([emailStatus, createdAt])
+}
+
+/// Per-user, per-event delivery choices. Absent row = the event's defaults.
+model NotificationPreference {
+  id     String  @id @default(cuid())
+  userId String
+  event  String
+  inApp  Boolean @default(true)
+  email  Boolean @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, event])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  before     Json?
+  after      Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+}
+
+// ═════════════════════════════ Phase 3: External IDs, client reports, work & QC ═════════════════════════════
+
+enum MappingAction {
+  CREATED
+  CHANGED
+  DEACTIVATED
+  REACTIVATED
+}
+
+/// Append-only history of every external-ID mapping change. The live mapping
+/// is the assignment's (platform, project, externalCandidateId) — one source of truth.
+model ExternalIdMappingHistory {
+  id                  String        @id @default(cuid())
+  assignmentId        String
+  projectId           String
+  candidateId         String
+  languageId          String
+  platformId          String?
+  action              MappingAction
+  previousExternalId  String?
+  externalCandidateId String
+  source              String // assignment | bulk_import | unmapped_resolution | migration
+  sourceRef           String? // import / report code that caused it
+  actorId             String?
+  createdAt           DateTime      @default(now())
+
+  assignment CandidateAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  actor      User?               @relation("MappingActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([assignmentId])
+  @@index([projectId, externalCandidateId])
+  @@index([createdAt])
+}
+
+enum ReportType {
+  INITIAL_WORK
+  QC
+  REWORK
+  FINAL_APPROVAL
+  PAYMENT
+  FINAL_SETTLEMENT
+}
+
+enum ReportStatus {
+  UPLOADED
+  VALIDATING
+  PROCESSING
+  PARTIALLY_SUCCESSFUL
+  COMPLETED
+  FAILED
+}
+
+enum ReportRowStatus {
+  PENDING
+  SUCCESS // work record created
+  UPDATED // existing work record changed (revision recorded)
+  DUPLICATE // identical values already recorded
+  UNMAPPED // external ID not mapped to any assignment — waiting in the Unmapped queue
+  FAILED
+}
+
+enum WorkUnit {
+  HOURS
+  UNITS
+}
+
+enum WorkStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  QC_PENDING
+  APPROVED
+  PARTIALLY_APPROVED
+  REWORK_REQUIRED
+  REWORK_SUBMITTED
+  REWORK_APPROVED
+  REJECTED
+  FINAL_APPROVED
+  PAYMENT_PENDING
+  PAYMENT_PROCESSING
+  PAID
+  ON_HOLD
+  ADJUSTED
+}
+
+/// Original uploaded file, kept byte-for-byte (sha256 for duplicate-file detection).
+model ReportFile {
+  id        String   @id @default(cuid())
+  fileName  String
+  mimeType  String
+  size      Int
+  sha256    String
+  content   Bytes
+  createdAt DateTime @default(now())
+
+  report ClientReport?
+
+  @@index([sha256])
+}
+
+model ClientReport {
+  id                 String       @id @default(cuid())
+  code               String       @unique // RPT-00001, immutable
+  reportType         ReportType
+  version            Int          @default(1)
+  supersedesId       String?      @unique // the earlier version this report replaces (kept, never deleted)
+  projectId          String? // default project for rows without one
+  periodStart        DateTime?    @db.Date
+  periodEnd          DateTime?    @db.Date
+  title              String?
+  sourceFormat       String // csv | xls | xlsx | pdf | doc | docx | gsheet
+  sourceUrl          String? // Google Sheets link, when imported that way
+  extractionMethod   String
+  extractionWarnings String[]
+  fileId             String       @unique
+  status             ReportStatus @default(UPLOADED)
+  headers            String[]
+  columnMapping      Json?
+  templateId         String?
+  defaultUnit        WorkUnit     @default(HOURS)
+  totalRows          Int          @default(0)
+  successCount       Int          @default(0)
+  updatedCount       Int          @default(0)
+  duplicateCount     Int          @default(0)
+  unmappedCount      Int          @default(0)
+  failedCount        Int          @default(0)
+  pendingCount       Int          @default(0)
+  validationSummary  Json?
+  validatedAt        DateTime?
+  payoutSummary      Json?
+  lastError          String?
+  uploadedById       String
+  startedAt          DateTime?
+  finishedAt         DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  file         ReportFile             @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  project      Project?               @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  uploadedBy   User                   @relation("ReportUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  template     ReportMappingTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  supersedes   ClientReport?          @relation("ReportVersions", fields: [supersedesId], references: [id], onDelete: Restrict)
+  supersededBy ClientReport?          @relation("ReportVersions")
+  rows         ClientReportRow[]
+  runs         ClientReportRun[]
+  revisions    WorkRecordRevision[]
+  statusEvents WorkStatusHistory[]
+
+  @@index([projectId, reportType])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model ClientReportRow {
+  id                  String          @id @default(cuid())
+  reportId            String
+  rowNumber           Int
+  raw                 Json
+  data                Json
+  status              ReportRowStatus @default(PENDING)
+  errors              Json?
+  workRecordId        String?
+  assignmentId        String?
+  // Resolution context, set during processing (drives the Unmapped queue).
+  projectId           String?
+  platformId          String?
+  externalCandidateId String?
+  runId               String?
+  attempts            Int             @default(0)
+  editedAt            DateTime?
+  editedById          String?
+  processedAt         DateTime?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  report     ClientReport     @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  workRecord WorkRecord?      @relation(fields: [workRecordId], references: [id], onDelete: SetNull)
+  run        ClientReportRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+
+  @@unique([reportId, rowNumber])
+  @@index([reportId, status])
+  @@index([runId, status])
+  @@index([status, projectId, externalCandidateId])
+}
+
+model ClientReportRun {
+  id             String          @id @default(cuid())
+  reportId       String
+  kind           ImportRunKind
+  status         ImportRunStatus @default(QUEUED)
+  rowCount       Int             @default(0)
+  successCount   Int             @default(0)
+  updatedCount   Int             @default(0)
+  duplicateCount Int             @default(0)
+  unmappedCount  Int             @default(0)
+  failedCount    Int             @default(0)
+  attempts       Int             @default(0)
+  error          String?
+  triggeredById  String
+  queuedAt       DateTime        @default(now())
+  startedAt      DateTime?
+  finishedAt     DateTime?
+
+  report      ClientReport      @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  triggeredBy User              @relation("ReportRunTrigger", fields: [triggeredById], references: [id], onDelete: Restrict)
+  rows        ClientReportRow[]
+
+  @@index([reportId])
+}
+
+/// Saved column mappings per client / platform / report type ("Worker ID" → External Candidate ID …).
+model ReportMappingTemplate {
+  id          String      @id @default(cuid())
+  name        String      @unique
+  clientId    String?
+  platformId  String?
+  reportType  ReportType?
+  mapping     Json // { field: headerName }
+  createdById String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  client    Client?        @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  platform  Platform?      @relation(fields: [platformId], references: [id], onDelete: SetNull)
+  createdBy User           @relation("TemplateCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  reports   ClientReport[]
+}
+
+/// One unit of client-reported work: an assignment × work date × task reference.
+/// Denormalised project/candidate/vendor/language/work type for fast summaries.
+model WorkRecord {
+  payoutLines        PayoutLine[]
+  adjustments        Adjustment[]
+  id                 String       @id @default(cuid())
+  code               String       @unique // WRK-000001, immutable
+  assignmentId       String
+  projectId          String
+  candidateId        String
+  vendorId           String?
+  languageId         String
+  workTypeId         String
+  workDate           DateTime     @db.Date
+  taskRef            String       @default("")
+  unit               WorkUnit     @default(HOURS)
+  submittedQty       Decimal      @default(0) @db.Decimal(12, 2)
+  approvedQty        Decimal      @default(0) @db.Decimal(12, 2)
+  rejectedQty        Decimal      @default(0) @db.Decimal(12, 2)
+  reworkQty          Decimal      @default(0) @db.Decimal(12, 2)
+  finalApprovedQty   Decimal      @default(0) @db.Decimal(12, 2)
+  clientAmount       Decimal?     @db.Decimal(14, 2) // as reported by the client ("Payable")
+  status             WorkStatus   @default(SUBMITTED)
+  qcRemarks          String?
+  approvalDate       DateTime?    @db.Date
+  reportRefs         Json         @default("{}") // { reportType: reportId } — which report last set each stage
+  // Eligible payout (recalculated after every change)
+  eligibleQty        Decimal      @default(0) @db.Decimal(12, 2)
+  candidatePayout    Decimal      @default(0) @db.Decimal(14, 2)
+  vendorPayout       Decimal      @default(0) @db.Decimal(14, 2)
+  clientBillable     Decimal      @default(0) @db.Decimal(14, 2)
+  payoutCalculatedAt DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  assignment CandidateAssignment  @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  project    Project              @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  candidate  Candidate            @relation(fields: [candidateId], references: [id], onDelete: Restrict)
+  vendor     Vendor?              @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  language   Language             @relation(fields: [languageId], references: [id], onDelete: Restrict)
+  workType   WorkType             @relation(fields: [workTypeId], references: [id], onDelete: Restrict)
+  revisions  WorkRecordRevision[]
+  history    WorkStatusHistory[]
+  reportRows ClientReportRow[]
+
+  @@unique([assignmentId, workDate, taskRef])
+  @@index([projectId, status])
+  @@index([candidateId])
+  @@index([vendorId])
+  @@index([languageId])
+  @@index([workTypeId])
+  @@index([workDate])
+  @@index([status])
+  @@index([projectId, workDate])
+  @@index([taskRef])
+}
+
+/// Previous and current values for every change to a work record (reports, QC actions, adjustments).
+model WorkRecordRevision {
+  id           String   @id @default(cuid())
+  workRecordId String
+  source       String // report | qc_action | adjustment
+  reportId     String?
+  reportRowId  String?
+  before       Json?
+  after        Json
+  actorId      String?
+  createdAt    DateTime @default(now())
+
+  workRecord WorkRecord    @relation(fields: [workRecordId], references: [id], onDelete: Cascade)
+  report     ClientReport? @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  actor      User?         @relation("RevisionActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([workRecordId, createdAt])
+  @@index([reportId])
+}
+
+model WorkStatusHistory {
+  id           String      @id @default(cuid())
+  workRecordId String
+  fromStatus   WorkStatus?
+  toStatus     WorkStatus
+  action       String // report_import | review | approve | partial_approve | reject | require_rework | submit_rework | approve_rework | final_approve | hold | resume | payment_pending | payment_processing | paid | adjust
+  remarks      String?
+  quantity     Decimal?    @db.Decimal(12, 2)
+  reportId     String?
+  actorId      String?
+  createdAt    DateTime    @default(now())
+
+  workRecord WorkRecord    @relation(fields: [workRecordId], references: [id], onDelete: Cascade)
+  report     ClientReport? @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  actor      User?         @relation("StatusActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([workRecordId, createdAt])
+}
+
+// ═════════════════════════════ Phase 4: Finance ═════════════════════════════
+
+enum RecipientType {
+  CANDIDATE
+  VENDOR
+  CLIENT
+}
+
+enum RateUnit {
+  PER_HOUR
+  PER_APPROVED_HOUR
+  PER_TASK
+  PER_IMAGE
+  PER_VIDEO
+  PER_PAGE
+  PER_PAIR_HOUR
+  PER_APPROVED_UNIT
+  FIXED_AMOUNT
+  PERCENTAGE
+  OTHER
+}
+
+enum RateStatus {
+  ACTIVE
+  RETIRED
+}
+
+/// Central rate table. Never edited in place: a change is a new card with a new
+/// effective date (the previous card is closed or retired), so history is preserved.
+/// Overlapping ACTIVE cards for the same scope are rejected by an exclusion constraint.
+model RateCard {
+  id            String        @id @default(cuid())
+  code          String        @unique // RATE-00001
+  recipientType RecipientType
+  unit          RateUnit
+  unitLabel     String? // name of a custom unit when unit = OTHER
+  amount        Decimal       @db.Decimal(14, 4) // money per unit, or percent when unit = PERCENTAGE
+  currency      String        @default("INR") @db.Char(3)
+  projectId     String
+  languageId    String?
+  workTypeId    String?
+  assignmentId  String?
+  effectiveFrom DateTime      @db.Date
+  effectiveTo   DateTime?     @db.Date
+  status        RateStatus    @default(ACTIVE)
+  source        String        @default("manual") // manual | project_default | assignment_override | migration
+  notes         String?
+  replacesId    String?
+  createdById   String?
+  retiredById   String?
+  retiredAt     DateTime?
+  createdAt     DateTime      @default(now())
+
+  project    Project              @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  language   Language?            @relation(fields: [languageId], references: [id], onDelete: Restrict)
+  workType   WorkType?            @relation(fields: [workTypeId], references: [id], onDelete: Restrict)
+  assignment CandidateAssignment? @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  createdBy  User?                @relation("RateCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  replaces   RateCard?            @relation("RateHistory", fields: [replacesId], references: [id], onDelete: SetNull)
+  replacedBy RateCard[]           @relation("RateHistory")
+  lines      PayoutLine[]
+
+  @@index([projectId, recipientType, status])
+  @@index([assignmentId])
+}
+
+enum PayoutLineStatus {
+  CALCULATED // eligible, not yet on a payable
+  INCLUDED // on a payable
+  PENDING_ADJUSTMENT // newer calculation for work whose payable was already approved/paid — settled via an adjustment
+  SUPERSEDED // replaced by a newer calculation (kept for history)
+}
+
+/// One calculated earning: a work record × recipient. Immutable once written;
+/// recalculation writes a new version and supersedes the old one.
+model PayoutLine {
+  id            String           @id @default(cuid())
+  workRecordId  String
+  recipientType RecipientType
+  candidateId   String
+  vendorId      String?
+  projectId     String
+  assignmentId  String
+  languageId    String
+  workTypeId    String
+  workDate      DateTime         @db.Date
+  quantity      Decimal          @db.Decimal(12, 2)
+  rateCardId    String?
+  unit          RateUnit?
+  rate          Decimal?         @db.Decimal(14, 4)
+  amount        Decimal          @db.Decimal(14, 2)
+  currency      String           @default("INR") @db.Char(3)
+  issue         String? // e.g. "No active candidate rate" — line is not payable until resolved
+  status        PayoutLineStatus @default(CALCULATED)
+  version       Int              @default(1)
+  supersedesId  String?
+  payableId     String?
+  adjustmentId  String?
+  reason        String
+  createdById   String?
+  createdAt     DateTime         @default(now())
+
+  workRecord WorkRecord  @relation(fields: [workRecordId], references: [id], onDelete: Restrict)
+  rateCard   RateCard?   @relation(fields: [rateCardId], references: [id], onDelete: Restrict)
+  payable    Payable?    @relation(fields: [payableId], references: [id], onDelete: Restrict)
+  adjustment Adjustment? @relation(fields: [adjustmentId], references: [id], onDelete: SetNull)
+
+  @@index([workRecordId, recipientType])
+  @@index([payableId])
+  @@index([projectId, recipientType, status])
+  @@index([candidateId])
+  @@index([vendorId])
+}
+
+enum PayableStatus {
+  PENDING
+  APPROVED
+  PROCESSING
+  PARTIALLY_PAID
+  PAID
+  ON_HOLD
+  ADJUSTED
+  CANCELLED
+}
+
+/// What TSB owes ONE recipient (a candidate OR a vendor — never both) for one project.
+/// Shown in Payment Management with its Payment ID (PAY-00001).
+model Payable {
+  id               String         @id @default(cuid())
+  code             String         @unique // PAY-00001 (Payment ID)
+  recipientType    RecipientType
+  candidateId      String?
+  vendorId         String?
+  projectId        String
+  currency         String         @default("INR") @db.Char(3)
+  periodStart      DateTime?      @db.Date
+  periodEnd        DateTime?      @db.Date
+  grossAmount      Decimal        @default(0) @db.Decimal(14, 2)
+  adjustmentsTotal Decimal        @default(0) @db.Decimal(14, 2) // signed
+  deductionsTotal  Decimal        @default(0) @db.Decimal(14, 2) // positive number, subtracted
+  advancesTotal    Decimal        @default(0) @db.Decimal(14, 2) // positive number, subtracted
+  finalPayable     Decimal        @default(0) @db.Decimal(14, 2)
+  paidAmount       Decimal        @default(0) @db.Decimal(14, 2)
+  pendingAmount    Decimal        @default(0) @db.Decimal(14, 2)
+  status           PayableStatus  @default(PENDING)
+  heldFromStatus   PayableStatus?
+  remarks          String?
+  createdById      String?
+  approvedById     String?
+  approvedAt       DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  candidate    Candidate?           @relation(fields: [candidateId], references: [id], onDelete: Restrict)
+  vendor       Vendor?              @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  project      Project              @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  createdBy    User?                @relation("PayableCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy   User?                @relation("PayableApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  lines        PayoutLine[]
+  transactions PaymentTransaction[]
+  adjustments  Adjustment[]
+  batchItems   PaymentBatchItem[]
+  revisions    PayableRevision[]
+
+  @@index([recipientType, status])
+  @@index([candidateId])
+  @@index([vendorId])
+  @@index([projectId])
+}
+
+/// Previous → current totals for every change to a payable.
+model PayableRevision {
+  id        String   @id @default(cuid())
+  payableId String
+  reason    String
+  before    Json?
+  after     Json
+  actorId   String?
+  createdAt DateTime @default(now())
+
+  payable Payable @relation(fields: [payableId], references: [id], onDelete: Restrict)
+
+  @@index([payableId, createdAt])
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  UPI
+  CHEQUE
+  CASH
+  OTHER
+}
+
+/// One money movement against a payable (partial payments = several transactions).
+model PaymentTransaction {
+  id                   String        @id @default(cuid())
+  code                 String        @unique // TXN-00001
+  payableId            String
+  recipientType        RecipientType
+  candidateId          String?
+  vendorId             String?
+  projectId            String
+  amount               Decimal       @db.Decimal(14, 2)
+  paymentDate          DateTime      @db.Date
+  method               PaymentMethod
+  transactionReference String?
+  idempotencyKey       String?       @unique
+  batchId              String?
+  remarks              String?
+  createdById          String
+  createdAt            DateTime      @default(now())
+
+  payable   Payable       @relation(fields: [payableId], references: [id], onDelete: Restrict)
+  batch     PaymentBatch? @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  createdBy User          @relation("PaymentRecorder", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([method, transactionReference])
+  @@index([payableId])
+  @@index([paymentDate])
+}
+
+enum AdjustmentType {
+  REWORK
+  REJECTED_WORK
+  ADVANCE
+  DEDUCTION
+  CORRECTION
+  REFUND
+  OTHER
+  RECALCULATION
+}
+
+enum AdjustmentStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+}
+
+/// Signed amount: positive increases what TSB owes, negative reduces it.
+model Adjustment {
+  id             String           @id @default(cuid())
+  code           String           @unique // ADJ-00001
+  type           AdjustmentType
+  amount         Decimal          @db.Decimal(14, 2)
+  reason         String
+  adjustmentDate DateTime         @db.Date
+  projectId      String
+  recipientType  RecipientType
+  candidateId    String?
+  vendorId       String?
+  payableId      String?
+  workRecordId   String?
+  status         AdjustmentStatus @default(PENDING_APPROVAL)
+  createdById    String?
+  approvedById   String?
+  approvedAt     DateTime?
+  decisionNote   String?
+  createdAt      DateTime         @default(now())
+
+  project    Project      @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  candidate  Candidate?   @relation(fields: [candidateId], references: [id], onDelete: Restrict)
+  vendor     Vendor?      @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  payable    Payable?     @relation(fields: [payableId], references: [id], onDelete: Restrict)
+  workRecord WorkRecord?  @relation(fields: [workRecordId], references: [id], onDelete: SetNull)
+  createdBy  User?        @relation("AdjustmentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy User?        @relation("AdjustmentApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  lines      PayoutLine[]
+
+  @@index([status])
+  @@index([projectId, recipientType])
+  @@index([payableId])
+}
+
+enum BatchStatus {
+  DRAFT
+  APPROVED
+  COMPLETED
+  CANCELLED
+}
+
+enum BatchItemStatus {
+  PLANNED
+  PAID
+  REMOVED
+}
+
+/// A batch pays ONE recipient type (candidate or vendor batches are never mixed).
+model PaymentBatch {
+  id            String        @id @default(cuid())
+  code          String        @unique // BAT-00001
+  name          String
+  recipientType RecipientType
+  status        BatchStatus   @default(DRAFT)
+  totalAmount   Decimal       @default(0) @db.Decimal(14, 2)
+  paidAmount    Decimal       @default(0) @db.Decimal(14, 2)
+  createdById   String
+  approvedById  String?
+  approvedAt    DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  createdBy    User                 @relation("BatchCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  approvedBy   User?                @relation("BatchApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  items        PaymentBatchItem[]
+  transactions PaymentTransaction[]
+
+  @@index([status])
+}
+
+model PaymentBatchItem {
+  id            String          @id @default(cuid())
+  batchId       String
+  payableId     String
+  amount        Decimal         @db.Decimal(14, 2)
+  status        BatchItemStatus @default(PLANNED)
+  transactionId String?         @unique
+  createdAt     DateTime        @default(now())
+
+  batch   PaymentBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  payable Payable      @relation(fields: [payableId], references: [id], onDelete: Restrict)
+
+  @@index([batchId])
+  @@index([payableId])
+}
