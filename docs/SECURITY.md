@@ -17,7 +17,7 @@ Reviewed at the end of Phase 5 against the code in this repository. Each control
 | Data integrity | Permanent IDs come from DB sequences and are protected by triggers. Financial and history tables are append-only (DB triggers). CHECK constraints prevent overpayment, arithmetic drift and payables with two recipients. Maker-checker on payable approval and adjustments; idempotency keys on payments | migrations | `finance.db.test.ts`, `ids.db.test.ts`, `e2e.db.test.ts` step 11 |
 | Notifications | Recipients are chosen from the record's own relations (its candidate, vendor user, project managers, uploader, staff roles), so no one is notified about records they cannot see | `src/lib/notify.ts` + callers | `e2e.db.test.ts` |
 | Secrets | No secrets in source. `.env*` are git- and docker-ignored. Environment validation reports variable names only. Images contain no secrets | `src/lib/env.ts`, `.dockerignore` | `production.test.ts` |
-| Dependencies | `npm audit` should be run in CI before release (not automated here) | — | — |
+| Dependencies | `npm audit --omit=dev --audit-level=high` runs in CI and fails the build on any high or critical issue. On 2026-12-06 it found 4 high issues, all through the Prisma CLI's config loader (`effect` ReDoS, GHSA-7589-6fvf-x4pw; `deepmerge-ts` stack exhaustion, GHSA-ggr8-5vv4-36mx). They were fixed without a Prisma major upgrade by pinning patched versions in `package.json` `overrides` | `.github/workflows/ci.yml`, `package.json` | `npm audit`: 0 vulnerabilities |
 
 ## Residual risks and recommendations
 
@@ -25,4 +25,4 @@ Reviewed at the end of Phase 5 against the code in this repository. Each control
 2. No multi-factor authentication. Recommended for Super Admin and Finance accounts before go-live.
 3. Bank details are encrypted only by the database's at-rest encryption, with no application-level field encryption. Recommended: managed Postgres with storage encryption, or pgcrypto or KMS field encryption if policy requires it.
 4. An account lockout policy only rate-limits; it does not lock accounts after N failures.
-5. Run `npm audit` and container image scanning in CI.
+5. Container image scanning (e.g. Trivy or GitHub's Dependabot for Docker) is not set up yet. When upgrading to Prisma 7, remove the `effect` / `deepmerge-ts` overrides.
