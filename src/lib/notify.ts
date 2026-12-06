@@ -41,6 +41,7 @@ export type NotificationEvent = keyof typeof NOTIFICATION_EVENTS;
 
 const LEGACY: Record<string, NotificationEvent> = {
   "candidate.pending": "candidate.registered",
+  "candidate.added_by_vendor": "candidate.registered",
   "vendor.pending": "candidate.registered",
   "assignment.status": "assignment.updated",
   "project.vendor_assigned": "assignment.created",

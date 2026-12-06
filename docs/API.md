@@ -63,7 +63,7 @@ Passwords need at least 8 characters, including a letter and a number. They are 
 | Method & path | Access | Notes |
 |---|---|---|
 | `GET /api/candidates` | Admin, PM, Finance (all); Vendor (own team); Candidate (self) | Filters: `q`, `status`, `vendorId`, `languageId`, `state` |
-| `POST /api/candidates` | Admin, Vendor | Admin creates an `ACTIVE` candidate. A Vendor creates a `PENDING_APPROVAL` candidate, and `vendorId` is forced to the Vendor's own. A login account is created and `mail` is returned. Response is `201 { candidate, mail }` |
+| `POST /api/candidates` | Admin, Vendor | Admin creates an `ACTIVE` candidate. A Vendor also creates an `ACTIVE` candidate (no approval; admins are notified), and `vendorId` is forced to the Vendor's own. A login account is created and `mail` is returned. Response is `201 { candidate, mail }` |
 | `GET /api/candidates/:id` | Within scope | — |
 | `PATCH /api/candidates/:id` | Admin (all fields); the Candidate on their own record (not `email` or `vendorId`) | Partial update. Unknown or forbidden fields are dropped |
 | `DELETE /api/candidates/:id` | Super Admin | Soft delete: the account is disabled and the record and ID are kept. Refused while assignments are still open |

@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { prisma } from "@/lib/db";
 import type { Actor } from "@/lib/rbac";
 import { createCandidate, getCandidate, listCandidates, updateCandidate } from "@/lib/services/candidates";
 import { createVendor, getVendor, listVendors } from "@/lib/services/vendors";
@@ -113,10 +114,13 @@ describe("role-based access control (database)", () => {
     await expect(createUser(pm, { name: "Y", email: "y@test.local", role: "FINANCE" })).rejects.toMatchObject({ status: 403 });
   });
 
-  it("vendors add candidates to their own team only, pending approval", async () => {
+  it("vendors add candidates to their own team only, active without approval", async () => {
     const vendorBRow = vendorB.vendorId;
     const { candidate } = await createCandidate(vendorA, candidateInput(refs.en.id, { vendorId: vendorBRow }));
     expect(candidate.vendor?.id).toBe(vendorA.vendorId);
-    expect(candidate.status).toBe("PENDING_APPROVAL");
+    expect(candidate.status).toBe("ACTIVE");
+    const user = await prisma.user.findFirstOrThrow({ where: { candidate: { id: candidate.id } } });
+    expect(user.status).toBe("ACTIVE");
+    expect(await prisma.notification.count({ where: { userId: admin.id, title: { contains: candidate.fullName } } })).toBe(1); // admins are told, not asked
   });
 });

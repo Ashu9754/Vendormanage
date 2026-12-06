@@ -18,7 +18,7 @@ export default async function NewCandidatePage() {
     <>
       <PageHeader
         title={isVendor ? "Add team member" : "Add candidate"}
-        subtitle={isVendor ? "The candidate will be linked to your vendor account and reviewed by TSB." : "Admin-created candidates are approved immediately. A permanent CAND ID is assigned on save."}
+        subtitle={isVendor ? "The candidate joins your team straight away, with no approval needed. A permanent CAND ID is assigned on save." : "Admin-created candidates are approved immediately. A permanent CAND ID is assigned on save."}
         back={{ href: "/candidates", label: isVendor ? "My team" : "Candidates" }}
       />
       <Card>

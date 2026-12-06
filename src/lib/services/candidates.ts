@@ -116,9 +116,9 @@ async function checkVendor(vendorId: string | null | undefined) {
 }
 
 /**
- * Admin creates an approved candidate; a Vendor Partner adds a candidate to
- * their own team (pending admin approval). A login account is created and a
- * set-password link is emailed.
+ * Admins and Vendor Partners both create active candidates: a vendor's own team
+ * members need no TSB approval (admins are told they were added). A login
+ * account is created and a set-password link is emailed.
  */
 export async function createCandidate(actor: Actor, raw: unknown, meta: RequestMeta = {}) {
   assertCan(actor, "candidate:create");
@@ -127,7 +127,7 @@ export async function createCandidate(actor: Actor, raw: unknown, meta: RequestM
   if (actor.role === "VENDOR") input.vendorId = actor.vendorId; // vendors can only add to their own team
   await checkVendor(input.vendorId);
   await validLanguageIds(prisma, input.languageIds);
-  const approved = isAdmin(actor);
+  const approved = isAdmin(actor) || actor.role === "VENDOR";
 
   const passwordHash = await unusablePasswordHash(); // hash outside the transaction
   const candidate = await prisma.$transaction(async (tx) => {
@@ -156,11 +156,11 @@ export async function createCandidate(actor: Actor, raw: unknown, meta: RequestM
       include,
     });
     await audit(tx, { actorId: actor.id, action: "candidate.created", entityType: "Candidate", entityId: c.id, after: c, ipAddress: meta.ip });
-    if (!approved)
+    if (actor.role === "VENDOR")
       await notifyRoles(tx, ["SUPER_ADMIN", "ADMIN"], {
-        type: "candidate.pending",
-        title: `Vendor added candidate ${c.fullName} (${code})`,
-        body: "Awaiting approval.",
+        type: "candidate.added_by_vendor",
+        title: `${c.vendor?.name ?? "A vendor"} added ${c.fullName} (${code})`,
+        body: "Active straight away: vendors' own team members need no approval.",
         link: `/candidates/${c.id}`,
       });
     return c;
