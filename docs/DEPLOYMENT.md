@@ -48,6 +48,30 @@ It is safe to run again.
 
 **Releasing an update:** push to `main`, wait for CI to go green, then on the VPS run `/opt/tsb-portal/deploy/update.sh <commit-sha>`. It backs up, pulls, migrates, restarts and waits until the app is healthy. To roll back, run it again with the previous SHA.
 
+## Shared server: TSB + GharSaathi on one Hostinger KVM 4
+
+Both apps fit on one **KVM 4** (4 vCPU, 16 GB RAM, 200 GB disk). GharSaathi is sized for this plan: Postgres with 2 GB shared buffers, 8 API workers, ClamAV and Redis capped at 512 MB, together roughly 6–8 GB at peak. TSB idles at about 0.3 GB and peaks around 1.5 GB during big imports or exports. GharSaathi installs Nginx on the host for ports 80/443, so TSB runs behind that same Nginx instead of its own Caddy.
+
+| | GharSaathi | TSB portal |
+|---|---|---|
+| Domains | its website + API domains | `portal.techskillboost.com` |
+| Loopback ports | 3000 (web), 18080 (API) | 3100 (web) |
+| Folder | `/opt/gharsaathi` | `/opt/tsb-portal` |
+| Database / Redis | its own containers | its own containers (separate, not shared) |
+| HTTPS | host Nginx + Certbot | same host Nginx + Certbot |
+
+Order on a fresh VPS:
+1. Set up **GharSaathi first** with its `SINGLE_SERVER_DEPLOY.md`. Its `harden-server.sh` installs Docker, Nginx, Certbot, the firewall and fail2ban, and switches SSH to key-only.
+2. Add the DNS A record `portal` → the VPS IP (hPanel → Domains → techskillboost.com → DNS).
+3. Then TSB, as root:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/Ashu9754/Vendormanage/main/deploy/vps-setup.sh
+PROXY=nginx DOMAIN=portal.techskillboost.com ACME_EMAIL=<your email> ADMIN_EMAIL=<super admin email> bash vps-setup.sh
+```
+
+With `PROXY=nginx` the script doesn't start Caddy. It adds `/etc/nginx/sites-available/tsb-portal.conf` (from `deploy/nginx-tsb-portal.conf`), gets the certificate with Certbot and reloads Nginx, without touching GharSaathi's sites. Updates use `/opt/tsb-portal/deploy/update.sh <sha>`, same as before.
+
 ## 1. Environment variables
 
 Validated at start-up by `src/lib/env.ts`. In production an invalid value stops the process with the variable **names** only (values are never printed).

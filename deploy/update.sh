@@ -12,7 +12,8 @@ echo "==> Backup before release"; ./deploy/backup.sh
 sed -i "s/^TAG=.*/TAG=$TAG/" .env.production
 echo "==> Pull $TAG"; $DC pull migrate web worker
 echo "==> Migrate"; $DC run --rm migrate
-echo "==> Restart"; $DC up -d web worker caddy
+echo "==> Restart"; $DC up -d web worker
+if grep -q '^COMPOSE_PROFILES=.*caddy' .env.production; then $DC up -d caddy; fi
 for _ in $(seq 1 40); do
   if $DC exec -T web node -e "fetch('http://127.0.0.1:3000/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null; then echo "Release $TAG is live."; exit 0; fi
   sleep 3

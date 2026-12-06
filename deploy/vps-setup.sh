@@ -5,6 +5,10 @@
 #   less vps-setup.sh            # read it first
 #   DOMAIN=portal.techskillboost.com ACME_EMAIL=you@example.com ADMIN_EMAIL=you@example.com bash vps-setup.sh
 #
+# PROXY=caddy (default): TSB alone on the server; a Caddy container serves HTTPS on 80/443.
+# PROXY=nginx: the server already runs Nginx on 80/443 (e.g. shared with GharSaathi). TSB then
+#   listens on 127.0.0.1:${WEB_PORT:-3100}, and this script adds an Nginx site plus a Certbot certificate.
+#
 # What it does: installs Docker (from Ubuntu's packages) if missing, opens only SSH/80/443 in the
 # firewall, writes /opt/tsb-portal with generated strong passwords, starts Postgres, Redis, the app,
 # the worker and Caddy (HTTPS), creates the first Super Admin, and schedules nightly backups.
@@ -16,6 +20,9 @@ APP_DIR="${APP_DIR:-/opt/tsb-portal}"
 DOMAIN="${DOMAIN:-}"
 ACME_EMAIL="${ACME_EMAIL:-}"
 ADMIN_EMAIL="${ADMIN_EMAIL:-}"
+PROXY="${PROXY:-caddy}"
+WEB_PORT="${WEB_PORT:-3100}"
+case "$PROXY" in caddy|nginx) ;; *) echo "PROXY must be caddy or nginx"; exit 1 ;; esac
 
 [ "$(id -u)" -eq 0 ] || { echo "Run as root (sudo -i)."; exit 1; }
 ask() {
@@ -56,18 +63,21 @@ echo "==> Files in $APP_DIR"
 mkdir -p "$APP_DIR/deploy" "$APP_DIR/backups"
 cd "$APP_DIR"
 curl -fsSL "$REPO_RAW/docker-compose.prod.yml" -o docker-compose.prod.yml
-for f in Caddyfile backup.sh update.sh; do curl -fsSL "$REPO_RAW/deploy/$f" -o "deploy/$f"; done
+for f in Caddyfile nginx-tsb-portal.conf backup.sh update.sh; do curl -fsSL "$REPO_RAW/deploy/$f" -o "deploy/$f"; done
 chmod +x deploy/*.sh
 
 SEED_PASSWORD=""
 if [ ! -f .env.production ]; then
   gen() { openssl rand -hex 24; }
+  PROFILES=""; if [ "$PROXY" = caddy ]; then PROFILES=caddy; fi
   PG_PW=$(gen); REDIS_PW=$(gen); SEED_PASSWORD="Tsb-$(openssl rand -hex 8)!"
   cat > .env.production <<ENV
 DOMAIN=$DOMAIN
 ACME_EMAIL=$ACME_EMAIL
 TAG=latest
 IMAGE_PREFIX=ghcr.io/ashu9754/vendormanage
+COMPOSE_PROFILES=$PROFILES
+WEB_PORT=$WEB_PORT
 POSTGRES_USER=tsb
 POSTGRES_PASSWORD=$PG_PW
 REDIS_PASSWORD=$REDIS_PW
@@ -98,7 +108,18 @@ if [ -n "$SEED_PASSWORD" ]; then
   echo "==> First Super Admin and reference data"; $DC run --rm worker npx prisma db seed
   sed -i 's/^SEED_SUPERADMIN_PASSWORD=.*/SEED_SUPERADMIN_PASSWORD=/' .env.production
 fi
-echo "==> App, worker and HTTPS"; $DC up -d web worker caddy
+echo "==> App and worker"; $DC up -d web worker
+if [ "$PROXY" = caddy ]; then
+  echo "==> HTTPS (Caddy)"; $DC up -d caddy
+else
+  echo "==> HTTPS (host Nginx + Certbot)"
+  command -v nginx >/dev/null || apt-get install -y nginx
+  command -v certbot >/dev/null || apt-get install -y certbot python3-certbot-nginx
+  sed -e "s/__DOMAIN__/$DOMAIN/g" -e "s/__WEB_PORT__/$WEB_PORT/g" deploy/nginx-tsb-portal.conf > "/etc/nginx/sites-available/tsb-portal.conf"
+  ln -sf /etc/nginx/sites-available/tsb-portal.conf /etc/nginx/sites-enabled/tsb-portal.conf
+  nginx -t && systemctl reload nginx
+  certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$ACME_EMAIL" --redirect || echo "Certbot failed: check that DNS for $DOMAIN points here, then run: certbot --nginx -d $DOMAIN"
+fi
 
 echo "==> Nightly backup at 02:30 (keeps 14 days in $APP_DIR/backups)"
 ( crontab -l 2>/dev/null | grep -v 'tsb-portal/deploy/backup.sh'; echo "30 2 * * * $APP_DIR/deploy/backup.sh >> $APP_DIR/backups/backup.log 2>&1" ) | crontab -
