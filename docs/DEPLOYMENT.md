@@ -10,6 +10,44 @@ The portal runs as three processes built from one `Dockerfile`:
 
 Dependencies: PostgreSQL 16 (with the `pg_trgm` extension available) and Redis 7.
 
+## Quick start: Hostinger VPS (recommended)
+
+This is the path chosen for TSB: a Hostinger VPS running everything with Docker. **KVM 1** (1 vCPU, 4 GB RAM, 50 GB disk) is enough to start for a small team (the setup script adds 2 GB swap as a safety net). Move to **KVM 2** (2 vCPU, 8 GB) when imports or exports start to slow the portal for others; Hostinger upgrades a VPS in place. The marketing site `techskillboost.com` stays on the existing Business Web Hosting plan; the portal runs on its own subdomain, `portal.techskillboost.com`.
+
+**1. Buy and set up the VPS (in hPanel)**
+- VPS → KVM 2. Choose **Ubuntu 24.04** (plain, or "Ubuntu 24.04 with Docker") and a data centre close to users (India, if offered).
+- Set a strong root password, and preferably add your SSH public key.
+- Note the VPS's public IPv4 address.
+
+**2. Point the subdomain at the VPS**
+- hPanel → Domains → techskillboost.com → DNS: add an **A record** with name `portal` pointing at the VPS IPv4 address (TTL 300). This doesn't touch the existing website.
+- Check it from your computer: `nslookup portal.techskillboost.com` should show the VPS IP.
+
+**3. Run the setup script on the VPS** (SSH in as root, e.g. hPanel's browser terminal or `ssh root@<ip>`):
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/Ashu9754/Vendormanage/main/deploy/vps-setup.sh
+less vps-setup.sh   # read what it does
+DOMAIN=portal.techskillboost.com ACME_EMAIL=<your email> ADMIN_EMAIL=<super admin email> bash vps-setup.sh
+```
+
+The script:
+- installs Docker if it's missing
+- allows only SSH, 80 and 443 through the firewall, and turns on automatic security updates
+- writes `/opt/tsb-portal/.env.production` with generated passwords (readable by root only)
+- starts PostgreSQL, Redis, the app, the worker and Caddy, which fetches the HTTPS certificate by itself
+- creates the first Super Admin and prints its one-time password
+- schedules a nightly backup
+
+It is safe to run again.
+
+**4. Finish**
+- Open https://portal.techskillboost.com, sign in as the Super Admin and change the password.
+- Email: put your SMTP details (e.g. the Hostinger business mailbox: `smtp.hostinger.com`, port 465 or 587) into `/opt/tsb-portal/.env.production`, then run `docker compose -f docker-compose.prod.yml --env-file .env.production up -d web worker`.
+- Copy `/opt/tsb-portal/backups` off the server regularly. A backup on the same disk doesn't survive losing the server.
+
+**Releasing an update:** push to `main`, wait for CI to go green, then on the VPS run `/opt/tsb-portal/deploy/update.sh <commit-sha>`. It backs up, pulls, migrates, restarts and waits until the app is healthy. To roll back, run it again with the previous SHA.
+
 ## 1. Environment variables
 
 Validated at start-up by `src/lib/env.ts`. In production an invalid value stops the process with the variable **names** only (values are never printed).
