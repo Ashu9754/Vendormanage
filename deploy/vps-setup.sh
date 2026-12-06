@@ -122,7 +122,9 @@ else
 fi
 
 echo "==> Nightly backup at 02:30 (keeps 14 days in $APP_DIR/backups)"
-( crontab -l 2>/dev/null | grep -v 'tsb-portal/deploy/backup.sh'; echo "30 2 * * * $APP_DIR/deploy/backup.sh >> $APP_DIR/backups/backup.log 2>&1" ) | crontab -
+# `crontab -l` fails when root has no crontab yet, and `grep -v` fails when nothing is left: neither may
+# stop the script under `set -euo pipefail` (it would skip the cron and the one-time password below).
+( { crontab -l 2>/dev/null || true; } | { grep -v 'tsb-portal/deploy/backup.sh' || true; }; echo "30 2 * * * $APP_DIR/deploy/backup.sh >> $APP_DIR/backups/backup.log 2>&1" ) | crontab -
 
 echo "==> Waiting for the app"
 for _ in $(seq 1 60); do
