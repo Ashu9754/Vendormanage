@@ -14,7 +14,7 @@ export function Sidebar({ items, roleLabel }: { items: NavItem[]; roleLabel: str
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const nav = (
     <nav className="flex flex-1 flex-col gap-0.5 px-3 py-4">
-      <div className="mb-2 px-3 text-xs font-medium text-slate-400">{roleLabel}</div>
+      <div className="mb-2 px-3 text-[11px] font-medium text-slate-400">{roleLabel}</div>
       {items.map((i) => {
         const active = i.href === activeHref;
         return (
@@ -24,7 +24,7 @@ export function Sidebar({ items, roleLabel }: { items: NavItem[]; roleLabel: str
             onClick={() => setOpen(false)}
             aria-current={active ? "page" : undefined}
             className={`group flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-[13px] font-medium transition-colors ${
-              active ? "bg-pearl/[0.04] text-coral shadow-[inset_2px_0_0_var(--coral)]" : "text-slate-500 hover:bg-pearl/[0.04] hover:text-pearl"
+              active ? "bg-linear-to-r from-coral/[0.16] to-coral/[0.02] text-pearl shadow-[inset_2px_0_0_var(--coral)]" : "text-slate-500 hover:bg-pearl/[0.04] hover:text-pearl"
             }`}
           >
             <Icon name={i.icon} className={`size-[18px] ${active ? "text-coral" : "text-slate-400 group-hover:text-pearl"}`} />
@@ -41,10 +41,11 @@ export function Sidebar({ items, roleLabel }: { items: NavItem[]; roleLabel: str
       </button>
       {open && <div className="fixed inset-0 z-40 bg-ink-950/70 lg:hidden" onClick={() => setOpen(false)} />}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-line bg-ink-950 text-pearl transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-line bg-ink-950 bg-[radial-gradient(420px_260px_at_0%_0%,rgb(242_138_18/0.08),transparent_70%)] text-pearl transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-line px-5">
+        <div className="relative flex h-16 items-center justify-between border-b border-line px-5">
           <Logo />
+          <span aria-hidden className="bg-brand-line absolute inset-x-0 -bottom-px h-px opacity-50" />
           <button type="button" aria-label="Close navigation" onClick={() => setOpen(false)} className="text-slate-400 lg:hidden">
             <Icon name="x" />
           </button>

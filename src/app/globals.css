@@ -1,73 +1,81 @@
 @import "tailwindcss";
 
 /*
- * TSB design tokens: Ink Navy, Pearl White, Electric Coral.
+ * TSB design tokens, taken from the TSB Technologies logo:
+ *   Charcoal  #131518  page        Sunrise Orange #F28A12  accent (the sun and the "TS")
+ *   Graphite  #1C1F24  surfaces    Electric Blue  #1E88D2  secondary (the "B")
+ *   Silver    #F3F4F5  text        Steel greys             muted text and borders
  *
  * The whole UI is written with Tailwind's slate / white / brand / status
  * scales, so the theme is applied here, centrally, by redefining those scales:
- *   white  -> raised navy surface (cards, inputs, menus)
- *   slate  -> navy (50-300: tints, borders) ... pearl (500-950: text)
- *   brand  -> electric coral (CTAs, links, active states, focus)
- *   status -> desaturated hues readable on navy (light text on dark tints)
- * Components therefore need no per-page colour changes.
+ *   white  -> raised graphite surface (cards, inputs, menus)
+ *   slate  -> graphite (50-300: tints, borders) ... silver (500-950: text)
+ *   brand  -> sunrise orange (CTAs, links, active states, focus)
+ *   status -> desaturated hues readable on charcoal (light text on dark tints)
+ * The variable names --navy / --coral / --pearl are kept from the first theme so
+ * components need no changes: navy = page background, coral = accent, pearl = text.
  */
 :root {
-  --navy: #141b2d; /* Ink Navy: page background */
-  --pearl: #f4f1ea; /* Pearl White: headings and text */
-  --coral: #ff5a4e; /* Electric Coral: accent */
-  --surface: #1b2337; /* cards and containers */
-  --line: #2a3349; /* navy-grey borders */
+  --navy: #131518; /* Charcoal: page background */
+  --pearl: #f3f4f5; /* Silver white: headings and text */
+  --coral: #f28a12; /* Sunrise Orange: accent */
+  --coral-deep: #d85d05; /* deeper orange, end of the accent gradient */
+  --electric: #1e88d2; /* Electric Blue: secondary accent */
+  --surface: #1c1f24; /* cards and containers */
+  --line: #2b2f36; /* graphite borders */
   color-scheme: dark;
 }
 
 @theme {
-  --color-navy: #141b2d;
-  --color-pearl: #f4f1ea;
-  --color-coral: #ff5a4e;
-  --color-surface: #1b2337;
-  --color-line: #2a3349;
+  --color-navy: #131518;
+  --color-pearl: #f3f4f5;
+  --color-coral: #f28a12;
+  --color-coral-deep: #d85d05;
+  --color-electric: #1e88d2;
+  --color-surface: #1c1f24;
+  --color-line: #2b2f36;
 
-  --color-white: #1b2337;
-  --color-black: #0b0f1a;
+  --color-white: #1c1f24;
+  --color-black: #08090b;
 
-  --color-ink-950: #0e1322;
-  --color-ink-900: #141b2d;
-  --color-ink-800: #1b2337;
-  --color-ink-700: #263049;
+  --color-ink-950: #0e1013;
+  --color-ink-900: #131518;
+  --color-ink-800: #1c1f24;
+  --color-ink-700: #262a31;
 
-  --color-slate-50: #1f2840;
-  --color-slate-100: #252f46;
-  --color-slate-200: #2a3349;
-  --color-slate-300: #3a4560;
-  --color-slate-400: #8c92a4;
-  --color-slate-500: #a2a6b3;
-  --color-slate-600: #bdbfc5;
-  --color-slate-700: #d3d2cf;
-  --color-slate-800: #e6e3dc;
-  --color-slate-900: #f4f1ea;
-  --color-slate-950: #fbf9f5;
-  --color-gray-50: #1f2840;
-  --color-gray-100: #252f46;
-  --color-gray-200: #2a3349;
-  --color-gray-300: #3a4560;
-  --color-gray-400: #8c92a4;
-  --color-gray-500: #a2a6b3;
-  --color-gray-600: #bdbfc5;
-  --color-gray-700: #d3d2cf;
-  --color-gray-800: #e6e3dc;
-  --color-gray-900: #f4f1ea;
+  --color-slate-50: #212429;
+  --color-slate-100: #272b31;
+  --color-slate-200: #2b2f36;
+  --color-slate-300: #3c414a;
+  --color-slate-400: #8d929b;
+  --color-slate-500: #a5a9b0;
+  --color-slate-600: #c0c3c8;
+  --color-slate-700: #d5d7da;
+  --color-slate-800: #e8e9eb;
+  --color-slate-900: #f3f4f5;
+  --color-slate-950: #fafafa;
+  --color-gray-50: #212429;
+  --color-gray-100: #272b31;
+  --color-gray-200: #2b2f36;
+  --color-gray-300: #3c414a;
+  --color-gray-400: #8d929b;
+  --color-gray-500: #a5a9b0;
+  --color-gray-600: #c0c3c8;
+  --color-gray-700: #d5d7da;
+  --color-gray-800: #e8e9eb;
+  --color-gray-900: #f3f4f5;
 
-  --color-brand-50: color-mix(in srgb, #ff5a4e 12%, #1b2337);
-  --color-brand-100: color-mix(in srgb, #ff5a4e 20%, #1b2337);
-  --color-brand-200: color-mix(in srgb, #ff5a4e 34%, #1b2337);
-  --color-brand-300: color-mix(in srgb, #ff5a4e 55%, #1b2337);
-  --color-brand-400: #ff7a70;
-  --color-brand-500: #ff5a4e;
-  --color-brand-600: #ff5a4e;
-  --color-brand-700: #ff7468;
-  --color-brand-800: #ff9d95;
-  --color-brand-900: #ffc4bf;
-  --color-brand-950: #ffe1de;
+  --color-brand-50: color-mix(in srgb, #f28a12 12%, #1c1f24);
+  --color-brand-100: color-mix(in srgb, #f28a12 20%, #1c1f24);
+  --color-brand-200: color-mix(in srgb, #f28a12 34%, #1c1f24);
+  --color-brand-300: color-mix(in srgb, #f28a12 55%, #1c1f24);
+  --color-brand-400: #f6a23e;
+  --color-brand-500: #f28a12;
+  --color-brand-600: #f28a12;
+  --color-brand-700: #f59a2e;
+  --color-brand-800: #f8b866;
+  --color-brand-900: #fbd29c;
+  --color-brand-950: #fde8cc;
 
   --color-emerald-50: color-mix(in srgb, #34C38F 12%, var(--surface));
   --color-emerald-100: color-mix(in srgb, #34C38F 18%, var(--surface));
@@ -141,17 +149,17 @@
   --color-yellow-900: color-mix(in srgb, #F2CC5B 48%, var(--pearl));
   --color-yellow-950: color-mix(in srgb, #F2CC5B 40%, var(--pearl));
 
-  --color-sky-50: color-mix(in srgb, #5AB4E5 12%, var(--surface));
-  --color-sky-100: color-mix(in srgb, #5AB4E5 18%, var(--surface));
-  --color-sky-200: color-mix(in srgb, #5AB4E5 30%, var(--surface));
-  --color-sky-300: color-mix(in srgb, #5AB4E5 50%, var(--surface));
-  --color-sky-400: color-mix(in srgb, #5AB4E5 88%, var(--pearl));
-  --color-sky-500: #5AB4E5;
-  --color-sky-600: color-mix(in srgb, #5AB4E5 85%, var(--pearl));
-  --color-sky-700: color-mix(in srgb, #5AB4E5 72%, var(--pearl));
-  --color-sky-800: color-mix(in srgb, #5AB4E5 60%, var(--pearl));
-  --color-sky-900: color-mix(in srgb, #5AB4E5 48%, var(--pearl));
-  --color-sky-950: color-mix(in srgb, #5AB4E5 40%, var(--pearl));
+  --color-sky-50: color-mix(in srgb, #3FA3E6 12%, var(--surface));
+  --color-sky-100: color-mix(in srgb, #3FA3E6 18%, var(--surface));
+  --color-sky-200: color-mix(in srgb, #3FA3E6 30%, var(--surface));
+  --color-sky-300: color-mix(in srgb, #3FA3E6 50%, var(--surface));
+  --color-sky-400: color-mix(in srgb, #3FA3E6 88%, var(--pearl));
+  --color-sky-500: #3FA3E6;
+  --color-sky-600: color-mix(in srgb, #3FA3E6 85%, var(--pearl));
+  --color-sky-700: color-mix(in srgb, #3FA3E6 72%, var(--pearl));
+  --color-sky-800: color-mix(in srgb, #3FA3E6 60%, var(--pearl));
+  --color-sky-900: color-mix(in srgb, #3FA3E6 48%, var(--pearl));
+  --color-sky-950: color-mix(in srgb, #3FA3E6 40%, var(--pearl));
 
   --color-blue-50: color-mix(in srgb, #6AA2F2 12%, var(--surface));
   --color-blue-100: color-mix(in srgb, #6AA2F2 18%, var(--surface));
@@ -165,17 +173,17 @@
   --color-blue-900: color-mix(in srgb, #6AA2F2 48%, var(--pearl));
   --color-blue-950: color-mix(in srgb, #6AA2F2 40%, var(--pearl));
 
-  --color-orange-50: color-mix(in srgb, #F59A57 12%, var(--surface));
-  --color-orange-100: color-mix(in srgb, #F59A57 18%, var(--surface));
-  --color-orange-200: color-mix(in srgb, #F59A57 30%, var(--surface));
-  --color-orange-300: color-mix(in srgb, #F59A57 50%, var(--surface));
-  --color-orange-400: color-mix(in srgb, #F59A57 88%, var(--pearl));
-  --color-orange-500: #F59A57;
-  --color-orange-600: color-mix(in srgb, #F59A57 85%, var(--pearl));
-  --color-orange-700: color-mix(in srgb, #F59A57 72%, var(--pearl));
-  --color-orange-800: color-mix(in srgb, #F59A57 60%, var(--pearl));
-  --color-orange-900: color-mix(in srgb, #F59A57 48%, var(--pearl));
-  --color-orange-950: color-mix(in srgb, #F59A57 40%, var(--pearl));
+  --color-orange-50: color-mix(in srgb, #F0785A 12%, var(--surface));
+  --color-orange-100: color-mix(in srgb, #F0785A 18%, var(--surface));
+  --color-orange-200: color-mix(in srgb, #F0785A 30%, var(--surface));
+  --color-orange-300: color-mix(in srgb, #F0785A 50%, var(--surface));
+  --color-orange-400: color-mix(in srgb, #F0785A 88%, var(--pearl));
+  --color-orange-500: #F0785A;
+  --color-orange-600: color-mix(in srgb, #F0785A 85%, var(--pearl));
+  --color-orange-700: color-mix(in srgb, #F0785A 72%, var(--pearl));
+  --color-orange-800: color-mix(in srgb, #F0785A 60%, var(--pearl));
+  --color-orange-900: color-mix(in srgb, #F0785A 48%, var(--pearl));
+  --color-orange-950: color-mix(in srgb, #F0785A 40%, var(--pearl));
 
   --color-violet-50: color-mix(in srgb, #A48BF0 12%, var(--surface));
   --color-violet-100: color-mix(in srgb, #A48BF0 18%, var(--surface));
@@ -275,6 +283,9 @@
 
   --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.25);
   --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 1px 2px -1px rgb(0 0 0 / 0.3);
+  /* Cards: a hairline top highlight (light from above) and a soft drop shadow. */
+  --shadow-card: inset 0 1px 0 0 rgb(255 255 255 / 0.035), 0 1px 2px 0 rgb(0 0 0 / 0.35), 0 8px 24px -12px rgb(0 0 0 / 0.55);
+  --shadow-glow: 0 6px 20px -6px rgb(242 138 18 / 0.45);
 
   --radius-card: 10px;
   --radius-control: 6px;
@@ -288,6 +299,11 @@
 body {
   color: var(--pearl);
   background-color: var(--navy);
+  /* Depth without noise: the logo's sunrise warms the top left, its blue cools the top right. */
+  background-image:
+    radial-gradient(900px 520px at 8% -12%, rgb(242 138 18 / 0.07), transparent 65%),
+    radial-gradient(1000px 560px at 100% -8%, rgb(30 136 210 / 0.07), transparent 65%);
+  background-attachment: fixed;
 }
 
 /* Native checkboxes, radios and range sliders use the brand accent instead of the browser's blue. */
@@ -298,7 +314,7 @@ input[type="range"] {
 }
 
 ::selection {
-  background: rgb(255 90 78 / 0.35);
+  background: rgb(242 138 18 / 0.35);
   color: var(--pearl);
 }
 
@@ -312,8 +328,12 @@ dialog {
   background: var(--surface);
   color: var(--pearl);
 }
+dialog {
+  box-shadow: var(--shadow-card), 0 24px 64px -16px rgb(0 0 0 / 0.7);
+}
 dialog::backdrop {
-  background: rgb(8 11 20 / 0.7);
+  background: rgb(6 7 9 / 0.72);
+  backdrop-filter: blur(3px);
 }
 dialog[open] {
   animation: tsb-pop 160ms ease-out;
@@ -342,9 +362,18 @@ input[type="month"]::-webkit-calendar-picker-indicator {
 }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: #2d3750; border-radius: 9999px; border: 2px solid var(--navy); }
+::-webkit-scrollbar-thumb { background: #33373f; border-radius: 9999px; border: 2px solid var(--navy); }
 ::-webkit-scrollbar-track { background: transparent; }
 
+}
+
+/* The brand gradient, as used on primary buttons and accent marks. */
+@utility bg-sunrise {
+  background-image: linear-gradient(135deg, #f6a23e 0%, #f28a12 45%, #d85d05 100%);
+}
+/* Orange-to-blue, the two halves of the logo. Used for thin accent rules only. */
+@utility bg-brand-line {
+  background-image: linear-gradient(90deg, #f28a12, #d85d05 45%, #1e88d2);
 }
 
 @media (prefers-reduced-motion: reduce) {

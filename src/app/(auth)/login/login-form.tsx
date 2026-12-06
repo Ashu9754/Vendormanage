@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input, PasswordInput } from "@/components/ui/form";
 import { api, type FieldErrors } from "@/lib/client/api";
+import { authPanel } from "@/components/ui/layout";
 
 export function LoginForm({ reset }: { reset?: boolean }) {
   const router = useRouter();
@@ -32,7 +33,7 @@ export function LoginForm({ reset }: { reset?: boolean }) {
   };
 
   return (
-    <div>
+    <div className={authPanel}>
       <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
       <p className="mt-1 text-sm text-slate-500">Welcome back. Use your TSB Portal credentials.</p>
       <form onSubmit={submit} className="mt-8 space-y-4" noValidate>

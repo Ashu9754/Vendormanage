@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, PasswordInput } from "@/components/ui/form";
 import { api, type FieldErrors } from "@/lib/client/api";
+import { authPanel } from "@/components/ui/layout";
 
 export function ResetForm({ token, setup }: { token: string; setup: boolean }) {
   const router = useRouter();
@@ -17,7 +18,7 @@ export function ResetForm({ token, setup }: { token: string; setup: boolean }) {
 
   if (!token)
     return (
-      <div className="space-y-4">
+      <div className={`space-y-4 ${authPanel}`}>
         <Alert title="Invalid link">This password link is missing its token. Request a new one.</Alert>
         <Link href="/forgot-password" className="text-sm font-medium text-brand-600">Request a new link</Link>
       </div>
@@ -39,7 +40,7 @@ export function ResetForm({ token, setup }: { token: string; setup: boolean }) {
   };
 
   return (
-    <div>
+    <div className={authPanel}>
       <h2 className="text-2xl font-semibold tracking-tight">{setup ? "Set up your account" : "Choose a new password"}</h2>
       <p className="mt-1 text-sm text-slate-500">At least 8 characters, including a letter and a number.</p>
       <form onSubmit={submit} className="mt-8 space-y-4" noValidate>

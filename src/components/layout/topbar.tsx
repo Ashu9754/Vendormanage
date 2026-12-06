@@ -124,7 +124,7 @@ function UserMenu({ name, email, roleLabel }: { name: string; email: string; rol
   return (
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen(!open)} className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 hover:bg-slate-100" aria-haspopup="menu" aria-expanded={open}>
-        <span className="grid size-8 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800">{initials}</span>
+        <span className="bg-sunrise grid size-8 place-items-center rounded-full text-xs font-semibold text-navy ring-2 ring-coral/20">{initials}</span>
         <span className="hidden text-left leading-tight sm:block">
           <span className="block text-[13px] font-medium text-slate-800">{name}</span>
           <span className="block text-[11px] text-slate-500">{roleLabel}</span>
@@ -150,7 +150,7 @@ function UserMenu({ name, email, roleLabel }: { name: string; email: string; rol
 
 export function Topbar(props: { name: string; email: string; roleLabel: string }) {
   return (
-    <header className="sticky top-0 z-20 h-16 border-b border-line bg-navy">
+    <header className="sticky top-0 z-20 h-16 border-b border-line bg-navy/80 backdrop-blur-md">
       {/* Same max width and gutters as <main>, so the search box lines up with page content. */}
       <div className="mx-auto flex h-full max-w-7xl items-center justify-end gap-2 px-4 sm:px-6 lg:px-8">
         <form action="/search" method="get" role="search" className="mr-auto hidden w-full max-w-md pl-12 md:block lg:pl-0">

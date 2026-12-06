@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { SVGProps } from "react";
 
 const paths: Record<string, string> = {
@@ -44,16 +45,20 @@ export function Icon({ name, className = "size-4", ...rest }: { name: IconName |
   );
 }
 
-export function Logo({ className = "" }: { className?: string }) {
+/** The TSB mark (sun + "TSB") beside the product name. Files: public/brand/tsb-mark.webp, tsb-logo.webp. */
+export function Logo({ className = "", subtitle = "Management Portal" }: { className?: string; subtitle?: string }) {
   return (
-    <div className={`flex items-center gap-2.5 ${className}`}>
-      <div className="grid size-8 place-items-center rounded-[var(--radius-control)] bg-coral text-[12px] font-semibold tracking-tight text-navy">
-        TSB
-      </div>
+    <div className={`flex items-center gap-3 ${className}`}>
+      <Image src="/brand/tsb-mark.webp" alt="" width={224} height={182} unoptimized priority className="h-9 w-auto drop-shadow-[0_2px_8px_rgb(242_138_18/0.25)]" />
       <div className="leading-tight">
-        <div className="text-[13px] font-semibold tracking-tight">TSB Technologies</div>
-        <div className="text-[11px] opacity-60">Management Portal</div>
+        <div className="text-[13px] font-semibold tracking-[0.08em] text-pearl">TECHNOLOGIES</div>
+        <div className="text-[11px] text-slate-400">{subtitle}</div>
       </div>
     </div>
   );
+}
+
+/** The full logo with "TECHNOLOGIES" and the tagline, for the sign-in screens. */
+export function FullLogo({ className = "" }: { className?: string }) {
+  return <Image src="/brand/tsb-logo.webp" alt="TSB Technologies — Your Innovation Partner" width={760} height={637} unoptimized priority className={className} />;
 }

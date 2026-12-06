@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form";
 import { api } from "@/lib/client/api";
+import { authPanel } from "@/components/ui/layout";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -23,7 +24,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div>
+    <div className={authPanel}>
       <h2 className="text-2xl font-semibold tracking-tight">Reset your password</h2>
       <p className="mt-1 text-sm text-slate-500">Enter your account email and we&apos;ll send a reset link valid for one hour.</p>
       {done ? (
