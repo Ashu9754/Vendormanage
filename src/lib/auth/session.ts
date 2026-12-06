@@ -3,6 +3,7 @@ import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getActorByToken, SESSION_TTL_MS } from "../services/auth";
+import { clientIp } from "./client-ip";
 import type { RequestMeta } from "../services/context";
 import { Unauthorized } from "../errors";
 import type { Actor } from "../rbac";
@@ -45,8 +46,5 @@ export async function requirePageActor(): Promise<Actor> {
 
 export async function requestMeta(): Promise<RequestMeta> {
   const h = await headers();
-  return {
-    ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? null,
-    userAgent: h.get("user-agent"),
-  };
+  return { ip: clientIp(h), userAgent: h.get("user-agent") };
 }

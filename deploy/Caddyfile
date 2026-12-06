@@ -11,7 +11,11 @@
 	request_body {
 		max_size 12MB
 	}
-	reverse_proxy web:3000
+	# The app keys rate limits on X-Real-IP: always overwrite it with the real peer address
+	# (a client-supplied value would otherwise be passed through).
+	reverse_proxy web:3000 {
+		header_up X-Real-IP {remote_host}
+	}
 	log {
 		output stdout
 		format json

@@ -91,6 +91,9 @@ export async function resendSetupLink(actor: Actor, id: string) {
   if (!target) throw NotFound("User");
   if (target.status === "INACTIVE") throw BadRequest("Activate the account before sending a setup link.");
   if (!["SUPER_ADMIN", "ADMIN"].includes(actor.role)) throw Forbidden();
+  // Same rule as editing: an Admin may not send set-password links for Admin or Super Admin accounts.
+  const staffRoles = ["SUPER_ADMIN", "ADMIN", "PROJECT_MANAGER", "FINANCE"];
+  if (staffRoles.includes(target.role) && !assignableRoles(actor.role).includes(target.role)) throw Forbidden("You cannot send a setup link to this user.");
   const mail = await sendSetupLink(id);
   await audit(prisma, { actorId: actor.id, action: "user.setup_link_sent", entityType: "User", entityId: id });
   return mail;

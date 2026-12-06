@@ -10,6 +10,8 @@ import {
   resetPassword,
 } from "@/lib/services/auth";
 import { changeCandidateStatus } from "@/lib/services/candidates";
+import { referenceDataFor } from "@/lib/services/reference";
+import { resendSetupLink } from "@/lib/services/users";
 import { candidateInput, makeUser, resetDb, seedRefs, vendorInput } from "../helpers";
 
 describe("authentication (database)", () => {
@@ -77,6 +79,38 @@ describe("authentication (database)", () => {
     await expect(login({ email: u.email, password: "0ldPassword" }, { ip: "t7" })).rejects.toMatchObject({ status: 401 });
     expect((await login({ email: u.email, password: "N3wPassword" }, { ip: "t7" })).user.id).toBe(u.id);
     await expect(resetPassword({ token, password: "An0therPass", confirmPassword: "An0therPass" })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("limits guesses per account even when every attempt comes from a new address", async () => {
+    const u = await makeUser("FINANCE", { password: "Corr3ctHorse" });
+    let limited = 0;
+    for (let i = 0; i < 32; i++) {
+      try {
+        await login({ email: u.email, password: `wrong-${i}` }, { ip: `spray-${i}` });
+      } catch (e) {
+        if ((e as { status?: number }).status === 429) limited++;
+      }
+    }
+    expect(limited).toBe(2); // the 31st and 32nd guesses
+    await expect(login({ email: u.email, password: "Corr3ctHorse" }, { ip: "spray-new" })).rejects.toMatchObject({ status: 429 });
+  });
+
+  it("lets an Admin send setup links to staff they manage but not to Admins or Super Admins", async () => {
+    const admin = await makeUser("ADMIN");
+    const pm = await makeUser("PROJECT_MANAGER");
+    const otherAdmin = await makeUser("ADMIN");
+    const superAdmin = await makeUser("SUPER_ADMIN");
+    await expect(resendSetupLink(admin, pm.id)).resolves.toMatchObject({ delivered: false });
+    await expect(resendSetupLink(admin, otherAdmin.id)).rejects.toMatchObject({ status: 403 });
+    await expect(resendSetupLink(admin, superAdmin.id)).rejects.toMatchObject({ status: 403 });
+    await expect(resendSetupLink(superAdmin, otherAdmin.id)).resolves.toMatchObject({ delivered: false });
+  });
+
+  it("shows TSB's client list over the reference API to staff only", async () => {
+    for (const role of ["VENDOR", "CANDIDATE"] as const) {
+      expect(Object.keys(await referenceDataFor(await makeUser(role))).sort()).toEqual(["languages", "workTypes"]);
+    }
+    expect(Object.keys(await referenceDataFor(await makeUser("PROJECT_MANAGER")))).toContain("clients");
   });
 
   it("does not reveal whether an email exists on forgot-password", async () => {

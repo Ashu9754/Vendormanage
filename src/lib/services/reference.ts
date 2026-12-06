@@ -4,7 +4,7 @@ import { BadRequest, NotFound } from "../errors";
 import type { Actor } from "../rbac";
 import { parse } from "../validation/parse";
 import { referenceSchema } from "../validation/user";
-import { assertCan, assertCanWrite, type RequestMeta } from "./context";
+import { assertCan, assertCanWrite, isInternal, type RequestMeta } from "./context";
 
 export async function referenceData() {
   const [clients, platforms, languages, workTypes] = await Promise.all([
@@ -14,6 +14,19 @@ export async function referenceData() {
     prisma.workType.findMany({ orderBy: { name: "asc" } }),
   ]);
   return { clients, platforms, languages, workTypes };
+}
+
+/**
+ * Reference data over the API. Staff see everything; vendors and candidates only the public lists
+ * (languages, work types): TSB's client list and client contacts are not theirs to see.
+ */
+export async function referenceDataFor(actor: Actor) {
+  if (isInternal(actor)) return referenceData();
+  const [languages, workTypes] = await Promise.all([
+    prisma.language.findMany({ orderBy: { name: "asc" } }),
+    prisma.workType.findMany({ orderBy: { name: "asc" } }),
+  ]);
+  return { languages, workTypes };
 }
 
 export async function createReference(actor: Actor, raw: unknown, meta: RequestMeta = {}) {

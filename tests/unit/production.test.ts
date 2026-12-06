@@ -3,6 +3,17 @@ import { describe, expect, it } from "vitest";
 import { validateEnv } from "@/lib/env";
 import { redact } from "@/lib/logger";
 import { proxy } from "@/proxy";
+import { clientIp } from "@/lib/auth/client-ip";
+
+describe("client address for rate limits", () => {
+  const h = (o: Record<string, string>) => new Headers(o);
+  it("uses the address our proxy sets, not one the client sends", () => {
+    expect(clientIp(h({ "x-real-ip": "203.0.113.9", "x-forwarded-for": "1.2.3.4" }))).toBe("203.0.113.9");
+    // Nginx/Caddy append the real peer last; a forged first entry is ignored.
+    expect(clientIp(h({ "x-forwarded-for": "1.2.3.4, 203.0.113.9" }))).toBe("203.0.113.9");
+    expect(clientIp(h({}))).toBeNull();
+  });
+});
 
 const base = { DATABASE_URL: "postgresql://u:p@db:5432/tsb", APP_URL: "https://portal.example.com", REDIS_URL: "redis://:x@redis:6379/0" };
 

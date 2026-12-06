@@ -90,6 +90,10 @@ export async function login(raw: unknown, meta: RequestMeta = {}) {
   const { email, password } = parse(loginSchema, raw);
   const limitKey = `login:${meta.ip ?? "?"}:${email}`;
   await rateLimit(limitKey, 10, 15 * 60 * 1000);
+  // Per account across all addresses (a botnet must not get 10 guesses per IP), and per address
+  // across all accounts (password spraying). Both are wider than the per-pair limit above.
+  await rateLimit(`login-account:${email}`, 30, 15 * 60 * 1000);
+  await rateLimit(`login-ip:${meta.ip ?? "?"}`, 50, 15 * 60 * 1000);
 
   const user = await prisma.user.findUnique({ where: { email } });
   // Always run bcrypt to avoid user-enumeration timing differences.
@@ -101,6 +105,7 @@ export async function login(raw: unknown, meta: RequestMeta = {}) {
   if (user.status === "INACTIVE") throw Forbidden("Your account has been deactivated. Please contact TSB support.");
 
   await resetRateLimit(limitKey);
+  await resetRateLimit(`login-account:${email}`); // not the per-IP key: one's own account must not clear it
   const session = await createSession(user.id, meta);
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await audit(prisma, { actorId: user.id, action: "auth.login", entityType: "User", entityId: user.id, ipAddress: meta.ip });
@@ -137,6 +142,8 @@ export async function sendSetupLink(userId: string): Promise<MailResult> {
 export async function requestPasswordReset(raw: unknown, meta: RequestMeta = {}) {
   const { email } = parse(forgotPasswordSchema, raw);
   await rateLimit(`reset:${meta.ip ?? "?"}`, 5, 15 * 60 * 1000);
+  // No mailbox gets flooded with reset emails, whichever addresses the requests come from.
+  await rateLimit(`reset-account:${email}`, 3, 60 * 60 * 1000);
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || user.status === "INACTIVE") return { emailConfigured: !!process.env.SMTP_HOST };
   await issueResetToken(prisma, user, "reset");
@@ -167,6 +174,8 @@ export async function resetPassword(raw: unknown, meta: RequestMeta = {}) {
 
 export async function changePassword(actor: Actor, raw: unknown, currentToken: string | undefined) {
   const { currentPassword, password } = parse(changePasswordSchema, raw);
+  // A stolen session must not become an unlimited oracle for the current password.
+  await rateLimit(`change-password:${actor.id}`, 10, 15 * 60 * 1000);
   const user = await prisma.user.findUniqueOrThrow({ where: { id: actor.id } });
   if (!(await verifyPassword(currentPassword, user.passwordHash))) {
     throw BadRequest("Current password is incorrect.", { currentPassword: ["Current password is incorrect."] });

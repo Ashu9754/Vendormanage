@@ -30,6 +30,11 @@ describe("validation", () => {
     expect(passwordField.safeParse("allletters").success).toBe(false);
     expect(passwordField.safeParse("Passw0rd!").success).toBe(true);
   });
+  it("refuses passwords that bcrypt would silently cut at 72 bytes", () => {
+    expect(passwordField.safeParse("a1" + "x".repeat(70)).success).toBe(true); // 72 bytes
+    expect(passwordField.safeParse("a1" + "x".repeat(71)).success).toBe(false); // 73 bytes
+    expect(passwordField.safeParse("a1" + "é".repeat(36)).success).toBe(false); // 38 chars, 74 bytes
+  });
   it("rejects end date before start date and negative rates", () => {
     const p = { name: "P", clientId: "c", category: "Audio", languageIds: ["l"], workTypeIds: ["w"], managerIds: ["u"], candidateRate: 1, vendorRate: 2, clientBillingRate: 3 };
     expect(projectCreateSchema.safeParse({ ...p, startDate: "2026-05-10", endDate: "2026-05-01" }).success).toBe(false);

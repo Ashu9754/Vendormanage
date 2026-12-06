@@ -27,6 +27,8 @@ export const passwordField = z
   .string({ error: "Password is required" })
   .min(8, "Password must be at least 8 characters")
   .max(128, "Password is too long")
+  // bcrypt ignores everything after 72 bytes, so a longer password would be silently shortened.
+  .refine((v) => new TextEncoder().encode(v).length <= 72, "Password is too long (at most 72 bytes)")
   .regex(/[A-Za-z]/, "Password must contain a letter")
   .regex(/[0-9]/, "Password must contain a number");
 
