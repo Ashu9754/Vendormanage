@@ -34,6 +34,20 @@ End-to-end review of authentication, sessions, CSRF, headers, every service's re
 | Full bank account numbers were on screen by default | Low | Masked, with a Show button | manual |
 | Nginx sent its version in the `Server` header | Info | `server_tokens off` | `curl -I` |
 
+## Second review of 2026-12-07 (server and app)
+
+Checked from outside (headers, TLS, CSRF, unauthenticated API calls, path traversal to `.env`, `.git`, `package.json`) and on the server (listening ports, firewall, SSH, file permissions, containers). The app checks found nothing new: every API route other than sign-in, registration, health and the public registration options needs a session; exports neutralise spreadsheet formulas; `xlsx` is the patched 0.20.3; `npm audit` finds 0 issues; notification links are always internal paths. Server findings and fixes:
+
+| Finding | Risk | Fix |
+|---|---|---|
+| SSH still accepted passwords: Hostinger's `50-cloud-init.conf` turned them on and sshd keeps the first value it reads | High | `/etc/ssh/sshd_config.d/01-tsb-hardening.conf` (keys only, no X11, 3 tries, 30 s grace); also in `vps-setup.sh` when root has a key |
+| Database backups (personal and bank data) were readable by every local user (`644`, directory `755`) | Medium | `backup.sh` uses `umask 077`; directory `700`, dumps `600` |
+| Nginx's global default still allowed TLS 1.0 and 1.1 | Low | `ssl_protocols TLSv1.2 TLSv1.3` in `/etc/nginx/nginx.conf` (the site already used 1.2+) |
+| Requests to the bare IP got the default Nginx welcome page | Info | Default server now closes the connection (`return 444`) |
+| Containers could gain privileges through setuid binaries | Hardening | `no-new-privileges` on web and worker |
+
+Accepted for now: the registration form lists active vendor partners' names publicly (candidates pick their vendor); registering with an email that already exists says so (rate-limited); sessions last 7 days with no idle timeout.
+
 ## Residual risks and recommendations
 
 1. `script-src` allows `'unsafe-inline'`, which Next.js needs for its inline bootstrap without per-request nonces. Moving to nonce-based CSP would mean rendering every page per request with a nonce. Low risk while no user content is rendered as HTML (React escapes all output).

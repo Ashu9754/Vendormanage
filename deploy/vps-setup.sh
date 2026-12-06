@@ -56,11 +56,23 @@ if command -v ufw >/dev/null; then
   ufw --force enable >/dev/null; ufw status | head -8
 fi
 
+echo "==> SSH: keys only"
+# sshd keeps the FIRST value it reads, and Hostinger's 50-cloud-init.conf turns passwords on, so this file
+# must sort before it. Only applied when root already has a key, so nobody is locked out.
+if [ -s /root/.ssh/authorized_keys ] && [ -d /etc/ssh/sshd_config.d ]; then
+  printf '%s\n' "PasswordAuthentication no" "KbdInteractiveAuthentication no" "PermitRootLogin prohibit-password" \
+    "X11Forwarding no" "MaxAuthTries 3" "LoginGraceTime 30" > /etc/ssh/sshd_config.d/01-tsb-hardening.conf
+  sshd -t && systemctl reload ssh || true
+else
+  echo "    skipped: add an SSH key for root first, then re-run to turn password logins off"
+fi
+
 echo "==> Automatic security updates"
 apt-get install -y unattended-upgrades >/dev/null && dpkg-reconfigure -f noninteractive unattended-upgrades >/dev/null || true
 
 echo "==> Files in $APP_DIR"
 mkdir -p "$APP_DIR/deploy" "$APP_DIR/backups"
+chmod 700 "$APP_DIR/backups"
 cd "$APP_DIR"
 curl -fsSL "$REPO_RAW/docker-compose.prod.yml" -o docker-compose.prod.yml
 for f in Caddyfile nginx-tsb-portal.conf backup.sh update.sh; do curl -fsSL "$REPO_RAW/deploy/$f" -o "deploy/$f"; done

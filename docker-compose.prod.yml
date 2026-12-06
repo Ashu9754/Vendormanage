@@ -44,6 +44,7 @@ services:
     env_file: .env.production
     environment: { NODE_ENV: production, IMPORT_WORKER_EMBEDDED: "false" }
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]  # a compromised process cannot gain more rights (setuid etc.)
     # Loopback only: reached through Caddy (below) or, on a shared server, the host's Nginx.
     ports: ["127.0.0.1:${WEB_PORT:-3100}:3000"]
     depends_on:
@@ -56,6 +57,7 @@ services:
     env_file: .env.production
     environment: { NODE_ENV: production, IMPORT_WORKER_CONCURRENCY: "2" }
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]  # a compromised process cannot gain more rights (setuid etc.)
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
