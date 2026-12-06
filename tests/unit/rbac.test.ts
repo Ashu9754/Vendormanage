@@ -25,7 +25,28 @@ describe("permissions", () => {
     expect(cand).not.toContain("/candidates");
     expect(cand).not.toContain("/users");
     const admin = navFor("ADMIN").map((i) => i.href);
-    expect(admin).toEqual(expect.arrayContaining(["/candidates", "/vendors", "/projects", "/users", "/audit"]));
+    expect(admin).toEqual(expect.arrayContaining(["/candidates", "/vendors", "/projects", "/users", "/finance"]));
+    expect(admin).not.toContain("/audit");
+    expect(admin).not.toContain("/settings");
+    expect(navFor("SUPER_ADMIN").map((i) => i.href)).toEqual(expect.arrayContaining(["/audit", "/settings", "/users"]));
     expect(navFor("FINANCE").map((i) => i.href)).not.toContain("/users");
+  });
+  it("separates the owner, operations and money", () => {
+    // Owner only: deletion, master data, audit log.
+    for (const p of ["candidate:delete", "vendor:delete", "project:delete", "reference:manage", "audit:read"] as const) {
+      expect(can("SUPER_ADMIN", p)).toBe(true);
+      expect(can("ADMIN", p)).toBe(false);
+    }
+    // Money moves only through the owner and Finance; Admins can look but not act.
+    for (const p of ["finance:manage", "finance:approve", "rates:manage", "payment:manage"] as const) {
+      expect(can("SUPER_ADMIN", p)).toBe(true);
+      expect(can("FINANCE", p)).toBe(true);
+      expect(can("ADMIN", p)).toBe(false);
+    }
+    expect(can("ADMIN", "finance:view")).toBe(true);
+    // Operations stay with Admins.
+    for (const p of ["candidate:approve", "vendor:approve", "project:update_all", "assignment:manage_all", "qc:manage", "user:manage"] as const) {
+      expect(can("ADMIN", p)).toBe(true);
+    }
   });
 });

@@ -66,7 +66,7 @@ Passwords need at least 8 characters, including a letter and a number. They are 
 | `POST /api/candidates` | Admin, Vendor | Admin creates an `ACTIVE` candidate. A Vendor creates a `PENDING_APPROVAL` candidate, and `vendorId` is forced to the Vendor's own. A login account is created and `mail` is returned. Response is `201 { candidate, mail }` |
 | `GET /api/candidates/:id` | Within scope | — |
 | `PATCH /api/candidates/:id` | Admin (all fields); the Candidate on their own record (not `email` or `vendorId`) | Partial update. Unknown or forbidden fields are dropped |
-| `DELETE /api/candidates/:id` | Admin | Soft delete: the account is disabled and the record and ID are kept. Refused while assignments are still open |
+| `DELETE /api/candidates/:id` | Super Admin | Soft delete: the account is disabled and the record and ID are kept. Refused while assignments are still open |
 | `POST /api/candidates/:id/status` | Admin | `{ action: approve\|reject\|activate\|deactivate\|restrict, reason? }`. Moves are validated against the current status. The candidate is notified |
 
 Candidate fields: `fullName`, `email`, `mobile` (10–15 digits), `state`, `city`, `languageIds[]` (at least 1), `skills[]`, `experienceYears` (0–60), `vendorId?`, `bankAccountName?`, `bankAccountNumber?` (9–18 digits), `bankIfsc?` (format `ABCD0123456`), `bankName?`, `upiId?`.
@@ -79,7 +79,7 @@ Candidate fields: `fullName`, `email`, `mobile` (10–15 digits), `state`, `city
 | `POST /api/vendors` | Admin | Creates an `ACTIVE` vendor plus a login account. Response is `201 { vendor, mail }` |
 | `GET /api/vendors/:id` | Within scope | Includes `teamSize` and `activeProjects` |
 | `PATCH /api/vendors/:id` | Admin (all fields); the Vendor on itself (contact, mobile, address and bank details only) | — |
-| `DELETE /api/vendors/:id` | Admin | Soft delete. Refused while project assignments are still open. Team members become direct candidates |
+| `DELETE /api/vendors/:id` | Super Admin | Soft delete. Refused while project assignments are still open. Team members become direct candidates |
 | `POST /api/vendors/:id/status` | Admin | `{ action: approve\|reject\|activate\|deactivate\|suspend }` |
 | `POST /api/vendors/:id/team` | Admin | `{ candidateId, action: add\|remove }`. Links or unlinks an existing candidate |
 
@@ -93,7 +93,7 @@ Vendor fields: `name`, `email`, `contactPerson`, `mobile`, `address`, `gstin?` (
 | `POST /api/projects` | Admin, PM | A PM is always added as a manager. `status` must be `DRAFT` or `ACTIVE`. Response is `201` with the project detail |
 | `GET /api/projects/:id` | Within scope | Detail: managers, languages, work types, vendor and candidate assignments (filtered by role), `canEdit`, `canManageAssignments` |
 | `PATCH /api/projects/:id` | Admin; a PM on a project they manage | Partial update. Archived projects can't be edited |
-| `DELETE /api/projects/:id` | Admin | Only for `DRAFT` projects with no assignments. Otherwise cancel or archive the project |
+| `DELETE /api/projects/:id` | Super Admin | Only for `DRAFT` projects with no assignments. Otherwise cancel or archive the project |
 | `POST /api/projects/:id/status` | Admin; managing PM (only an admin can archive) | `{ status }`. Allowed moves: Draft→Active/Cancelled/Archived; Active→On hold/Completed/Cancelled; On hold→Active/Cancelled; Completed→Active/Archived; Cancelled→Archived. Archived is final |
 | `POST /api/projects/:id/vendors` | Admin; managing PM | `{ vendorId }`. The vendor must be active. Re-assigning a removed vendor reactivates the assignment |
 | `PATCH /api/projects/:id/vendors/:assignmentId` | Admin; managing PM | `{ status: ASSIGNED\|ACTIVE\|COMPLETED\|REMOVED }`. A vendor can't be removed while its candidates are still assigned |
@@ -138,8 +138,8 @@ Assignments can't be changed on Completed, Cancelled or Archived projects.
 | Method & path | Access | Notes |
 |---|---|---|
 | `GET /api/reference` | Any signed-in user | `{ clients, platforms, languages, workTypes }` |
-| `POST /api/reference` | Admin | `{ kind: client\|platform\|language\|workType, name, code?, contactName?, contactEmail?, website? }` |
-| `PATCH /api/reference/:kind/:id` | Admin | `{ isActive }`, for `client` and `platform` only |
+| `POST /api/reference` | Super Admin | `{ kind: client\|platform\|language\|workType, name, code?, contactName?, contactEmail?, website? }` |
+| `PATCH /api/reference/:kind/:id` | Super Admin | `{ isActive }`, for `client` and `platform` only |
 
 ## Notifications, audit, dashboard
 
@@ -147,7 +147,7 @@ Assignments can't be changed on Completed, Cancelled or Archived projects.
 |---|---|---|
 | `GET /api/notifications` | Any | `{ items (latest 20), unread }` |
 | `POST /api/notifications/read` | Any | `{ ids? }`. Without `ids`, marks everything read |
-| `GET /api/audit` | Admin | Filters: `q`, `entityType`, `entityId`. Password hashes, tokens and bank account numbers are redacted |
+| `GET /api/audit` | Super Admin | Filters: `q`, `entityType`, `entityId`. Password hashes, tokens and bank account numbers are redacted |
 | `GET /api/dashboard` | Any | Role-specific statistics |
 
 ## Bulk assignment imports (Phase 2)
@@ -274,7 +274,7 @@ QC actions:
 | `final_approve` | `FINAL_APPROVED` |
 | `hold` | `ON_HOLD` |
 | `resume` | The status before the hold |
-| `payment_pending`, `payment_processing`, `paid` | The matching payment status (Finance or Admin) |
+| `payment_pending`, `payment_processing`, `paid` | The matching payment status (Finance or Super Admin) |
 | `adjust` | `ADJUSTED` (Admin only) |
 
 `reject`, `require_rework`, `hold`, `adjust` and `partial_approve` need remarks. Transitions are checked against `QC_TRANSITIONS` in `src/lib/work/statuses.ts`. A candidate can submit rework on their own records.
@@ -287,9 +287,9 @@ QC actions:
 - Each rate is the assignment's override, otherwise the project's rate.
 - Payouts are recalculated on every change, and for the whole project whenever its rates change.
 
-## Phase 4: Finance (Finance Team and Admin only)
+## Phase 4: Finance (Finance Team and Super Admin; Admin can read)
 
-Every endpoint below returns `403` for any other role. The money rules:
+Creating, approving, paying, adjusting and rate changes need the Finance Team or the Super Admin. Admins can read every finance page, payable and report but cannot act. Every endpoint below returns `403` for any other role. The money rules:
 
 - **Decimals only.** Amounts are calculated with `Prisma.Decimal` (decimal.js) and stored as `DECIMAL(14,2)`. Rates are `DECIMAL(14,4)`. Each payout line is rounded half-up to the paisa. JavaScript numbers are never used for money.
 - **Separate recipients.** Candidate and vendor money are separate payables, transactions and batches. The database enforces this (`payable_single_recipient`, `txn_single_recipient`, `batch_not_client`).

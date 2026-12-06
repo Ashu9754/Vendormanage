@@ -47,6 +47,10 @@ export type Permission =
   | "rates:manage";
 
 const A: Role[] = ["SUPER_ADMIN", "ADMIN"];
+/** Owner-only: deletion, master data, the audit log. */
+const OWNER: Role[] = ["SUPER_ADMIN"];
+/** Moving money: the owner and the Finance team. Admins run operations and can only view finance. */
+const MONEY: Role[] = ["SUPER_ADMIN", "FINANCE"];
 
 export const PERMISSIONS: Record<Permission, Role[]> = {
   "user:manage": A,
@@ -55,31 +59,31 @@ export const PERMISSIONS: Record<Permission, Role[]> = {
   "candidate:create": [...A, "VENDOR"],
   "candidate:update": A,
   "candidate:approve": A,
-  "candidate:delete": A,
+  "candidate:delete": OWNER,
   "candidate:read_bank": [...A, "FINANCE"],
   "vendor:read_all": [...A, "PROJECT_MANAGER", "FINANCE"],
   "vendor:create": A,
   "vendor:update": A,
   "vendor:approve": A,
-  "vendor:delete": A,
+  "vendor:delete": OWNER,
   "vendor:read_bank": [...A, "FINANCE"],
   "project:read_all": [...A, "FINANCE"],
   "project:create": [...A, "PROJECT_MANAGER"],
   "project:update_all": A,
-  "project:delete": A,
+  "project:delete": OWNER,
   "assignment:manage_all": A,
   "assignment:import": [...A, "PROJECT_MANAGER"],
   "mapping:manage": [...A, "PROJECT_MANAGER"],
   "reports:import": [...A, "PROJECT_MANAGER"],
   "work:read_all": [...A, "FINANCE"],
   "qc:manage": [...A, "PROJECT_MANAGER"],
-  "payment:manage": [...A, "FINANCE"],
-  "reference:manage": A,
-  "audit:read": A,
+  "payment:manage": MONEY,
+  "reference:manage": OWNER,
+  "audit:read": OWNER,
   "finance:view": [...A, "FINANCE"],
-  "finance:manage": [...A, "FINANCE"],
-  "finance:approve": [...A, "FINANCE"],
-  "rates:manage": [...A, "FINANCE"],
+  "finance:manage": MONEY,
+  "finance:approve": MONEY,
+  "rates:manage": MONEY,
 };
 
 export function can(role: Role, permission: Permission): boolean {

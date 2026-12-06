@@ -92,12 +92,14 @@ describe("projects & assignments (database)", () => {
     expect(detail.vendorAssignments).toHaveLength(1);
   });
 
-  it("only deletes unused drafts", async () => {
+  it("only deletes unused drafts, and only the Super Admin deletes", async () => {
+    const owner = await makeUser("SUPER_ADMIN");
     const draft = await createProject(admin, base());
-    await deleteProject(admin, draft.id);
+    await expect(deleteProject(admin, draft.id)).rejects.toMatchObject({ status: 403 });
+    await deleteProject(owner, draft.id);
     expect(await prisma.project.findUnique({ where: { id: draft.id } })).toBeNull();
     const active = await createProject(admin, { ...base(), status: "ACTIVE" });
-    await expect(deleteProject(admin, active.id)).rejects.toMatchObject({ status: 400 });
+    await expect(deleteProject(owner, active.id)).rejects.toMatchObject({ status: 400 });
   });
 
   it("writes audit log entries for changes", async () => {
