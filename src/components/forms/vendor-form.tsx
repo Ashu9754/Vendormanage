@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api, type FieldErrors } from "@/lib/client/api";
 import { Button } from "../ui/button";
 import { Alert } from "../ui/feedback";
-import { Field, FormSection, Input, Textarea } from "../ui/form";
+import { Field, FormSection, Input, PasswordInput, Textarea } from "../ui/form";
 import { CreatedPanel, type MailResult } from "./created-panel";
 
 export interface VendorFormValues {
@@ -110,7 +110,7 @@ export function VendorForm({ mode, id, initial }: { mode: "register" | "create" 
       {mode === "register" && (
         <FormSection title="Account" description="You'll sign in with the contact email and this password.">
           <Field label="Password" required error={fe.password} hint="Min 8 characters with a letter and a number." className="sm:col-span-2">
-            <Input type="password" value={v.password} onChange={(e) => set("password", e.target.value)} invalid={!!fe.password} autoComplete="new-password" />
+            <PasswordInput value={v.password} onChange={(e) => set("password", e.target.value)} invalid={!!fe.password} autoComplete="new-password" />
           </Field>
         </FormSection>
       )}

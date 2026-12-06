@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
-import { Field, Input } from "@/components/ui/form";
+import { Field, PasswordInput } from "@/components/ui/form";
 import { api, type FieldErrors } from "@/lib/client/api";
 
 export function ResetForm({ token, setup }: { token: string; setup: boolean }) {
@@ -45,10 +45,10 @@ export function ResetForm({ token, setup }: { token: string; setup: boolean }) {
       <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
         {error && <Alert>{error}</Alert>}
         <Field label="New password" error={fe.password}>
-          <Input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} invalid={!!fe.password} />
+          <PasswordInput autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} invalid={!!fe.password} />
         </Field>
         <Field label="Confirm password" error={fe.confirmPassword}>
-          <Input type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirm(e.target.value)} invalid={!!fe.confirmPassword} />
+          <PasswordInput autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirm(e.target.value)} invalid={!!fe.confirmPassword} />
         </Field>
         <Button type="submit" loading={busy} className="w-full">
           {setup ? "Set password" : "Update password"}

@@ -2,9 +2,10 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Icon } from "../icons";
-import { control } from "./form";
+import { controlLook } from "./form";
 
-const inline = `${control} h-9 w-auto py-0`;
+// Filters size to their content (capped), so several fit on one row; on phones each takes a full row.
+const inline = `${controlLook} h-9 w-full sm:w-auto sm:max-w-64`;
 
 export interface FilterDef {
   name: string;
@@ -49,7 +50,7 @@ export function FilterBar({ filters = [], placeholder = "Search…", dateRange =
           onChange={(e) => setQ(e.target.value)}
           placeholder={placeholder}
           aria-label="Search"
-          className={`${control} h-9 py-0 pl-8`}
+          className={`${controlLook} block h-9 w-full pl-8`}
         />
       </div>
       {filters.map((f) => (

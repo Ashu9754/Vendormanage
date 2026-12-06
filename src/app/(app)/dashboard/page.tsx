@@ -89,7 +89,9 @@ function RecentProjects({ items }: { items: DashboardStats["recentProjects"] }) 
 export default async function DashboardPage() {
   const actor = await requirePageActor();
   const s = await dashboardStats(actor);
-  const hello = `Welcome, ${actor.name.split(" ")[0]}`;
+  // Seeded accounts are named after their role ("Super Admin"): greet those by full name, not "Super".
+  const first = actor.name.trim().split(/\s+/)[0];
+  const hello = `Welcome back, ${["Super", "Admin", "Project", "Finance"].includes(first) ? actor.name : first}`;
 
   if (s.kind === "admin") {
     const ps = s.projectsByStatus as Record<string, number>;

@@ -1,8 +1,9 @@
 import { humanize } from "@/lib/format";
 
+// Coral is reserved for actions (docs/DESIGN.md): in-progress states use indigo, "assigned" uses sky.
 const tones: Record<string, string> = {
   ACTIVE: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-  ASSIGNED: "bg-brand-50 text-brand-700 ring-brand-600/20",
+  ASSIGNED: "bg-sky-50 text-sky-700 ring-sky-600/20",
   COMPLETED: "bg-sky-50 text-sky-700 ring-sky-600/20",
   PENDING: "bg-amber-50 text-amber-800 ring-amber-600/20",
   PENDING_APPROVAL: "bg-amber-50 text-amber-800 ring-amber-600/20",
@@ -17,7 +18,7 @@ const tones: Record<string, string> = {
   REJECTED: "bg-red-50 text-red-700 ring-red-600/20",
   // Work / QC
   SUBMITTED: "bg-slate-100 text-slate-700 ring-slate-500/20",
-  UNDER_REVIEW: "bg-brand-50 text-brand-700 ring-brand-600/20",
+  UNDER_REVIEW: "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
   QC_PENDING: "bg-amber-50 text-amber-800 ring-amber-600/20",
   APPROVED: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
   PARTIALLY_APPROVED: "bg-lime-50 text-lime-800 ring-lime-600/20",
@@ -36,11 +37,11 @@ const tones: Record<string, string> = {
   DUPLICATE: "bg-slate-100 text-slate-600 ring-slate-500/20",
   FAILED: "bg-red-50 text-red-700 ring-red-600/20",
   UPLOADED: "bg-slate-100 text-slate-700 ring-slate-500/20",
-  VALIDATING: "bg-brand-50 text-brand-700 ring-brand-600/20",
-  PROCESSING: "bg-brand-50 text-brand-700 ring-brand-600/20",
+  VALIDATING: "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
+  PROCESSING: "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
   PARTIALLY_SUCCESSFUL: "bg-orange-50 text-orange-700 ring-orange-600/20",
   QUEUED: "bg-slate-100 text-slate-700 ring-slate-500/20",
-  RUNNING: "bg-brand-50 text-brand-700 ring-brand-600/20",
+  RUNNING: "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
 };
 
 export function StatusBadge({ status }: { status: string }) {

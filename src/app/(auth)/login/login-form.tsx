@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
-import { Field, Input } from "@/components/ui/form";
+import { Field, Input, PasswordInput } from "@/components/ui/form";
 import { api, type FieldErrors } from "@/lib/client/api";
 
 export function LoginForm({ reset }: { reset?: boolean }) {
@@ -42,7 +42,7 @@ export function LoginForm({ reset }: { reset?: boolean }) {
           <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required invalid={!!fe.email} />
         </Field>
         <Field label="Password" error={fe.password}>
-          <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required invalid={!!fe.password} />
+          <PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required invalid={!!fe.password} />
         </Field>
         <div className="flex justify-end">
           <Link href="/forgot-password" className="text-xs font-medium text-brand-600 hover:text-brand-800">

@@ -1,9 +1,16 @@
 "use client";
 import { useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { Icon } from "../icons";
 
-/** Shared text/select/date control style; also used by FilterBar so every control lines up. */
-export const control =
-  "block w-full rounded-[var(--radius-control)] border-0 bg-ink-950/50 px-3 py-2 text-sm text-pearl shadow-xs ring-1 ring-inset ring-pearl/[0.12] placeholder:text-slate-400 hover:ring-pearl/25 focus:bg-ink-950/70 focus:ring-2 focus:ring-inset focus:ring-coral focus:outline-none disabled:bg-pearl/[0.03] disabled:text-slate-500";
+/**
+ * Shared look of text/select/date controls, without width or vertical padding. Use it when a
+ * control needs its own size: adding `w-auto` or `py-0` to `control` does not work, because two
+ * utilities for the same property are resolved by Tailwind's stylesheet order, not class order.
+ */
+export const controlLook =
+  "rounded-[var(--radius-control)] border-0 bg-ink-950/50 px-3 text-sm text-pearl shadow-xs ring-1 ring-inset ring-pearl/[0.12] placeholder:text-slate-400 hover:ring-pearl/25 focus:bg-ink-950/70 focus:ring-2 focus:ring-inset focus:ring-coral focus:outline-none disabled:bg-pearl/[0.03] disabled:text-slate-500";
+/** Full-width form control (text inputs, selects, textareas in forms). */
+export const control = `block w-full py-2 ${controlLook}`;
 const invalid = "ring-red-400 focus:ring-red-500";
 
 export function Field({ label, error, hint, required, children, className = "" }: { label: string; error?: string[] | string; hint?: string; required?: boolean; children: ReactNode; className?: string }) {
@@ -22,6 +29,25 @@ export function Field({ label, error, hint, required, children, className = "" }
 
 export function Input({ invalid: bad, className = "", ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   return <input className={`${control} ${bad ? invalid : ""} ${className}`} {...rest} />;
+}
+
+/** Password field with a show/hide toggle, so people can check what they typed (no paste-only flows). */
+export function PasswordInput({ invalid: bad, className = "", ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { invalid?: boolean }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <span className="relative block">
+      <input type={shown ? "text" : "password"} className={`${control} pr-10 ${bad ? invalid : ""} ${className}`} spellCheck={false} autoCapitalize="none" {...rest} />
+      <button
+        type="button"
+        onClick={() => setShown((s) => !s)}
+        aria-label={shown ? "Hide password" : "Show password"}
+        aria-pressed={shown}
+        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-[var(--radius-control)] text-slate-400 hover:text-pearl focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-coral"
+      >
+        <Icon name={shown ? "eyeOff" : "eye"} className="size-4" />
+      </button>
+    </span>
+  );
 }
 
 export function Textarea({ invalid: bad, className = "", ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }) {

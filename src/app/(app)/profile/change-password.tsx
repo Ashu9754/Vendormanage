@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
-import { Field, Input } from "@/components/ui/form";
+import { Field, PasswordInput } from "@/components/ui/form";
 import { api, type FieldErrors } from "@/lib/client/api";
 
 export function ChangePassword() {
@@ -31,9 +31,9 @@ export function ChangePassword() {
     <form onSubmit={submit} className="space-y-4" noValidate>
       {ok && <Alert tone="success">Password changed. Other devices have been signed out.</Alert>}
       {error && <Alert>{error}</Alert>}
-      <Field label="Current password" error={fe.currentPassword}><Input type="password" autoComplete="current-password" value={v.currentPassword} onChange={(e) => setV({ ...v, currentPassword: e.target.value })} invalid={!!fe.currentPassword} /></Field>
-      <Field label="New password" error={fe.password} hint="Min 8 characters with a letter and a number."><Input type="password" autoComplete="new-password" value={v.password} onChange={(e) => setV({ ...v, password: e.target.value })} invalid={!!fe.password} /></Field>
-      <Field label="Confirm new password" error={fe.confirmPassword}><Input type="password" autoComplete="new-password" value={v.confirmPassword} onChange={(e) => setV({ ...v, confirmPassword: e.target.value })} invalid={!!fe.confirmPassword} /></Field>
+      <Field label="Current password" error={fe.currentPassword}><PasswordInput autoComplete="current-password" value={v.currentPassword} onChange={(e) => setV({ ...v, currentPassword: e.target.value })} invalid={!!fe.currentPassword} /></Field>
+      <Field label="New password" error={fe.password} hint="Min 8 characters with a letter and a number."><PasswordInput autoComplete="new-password" value={v.password} onChange={(e) => setV({ ...v, password: e.target.value })} invalid={!!fe.password} /></Field>
+      <Field label="Confirm new password" error={fe.confirmPassword}><PasswordInput autoComplete="new-password" value={v.confirmPassword} onChange={(e) => setV({ ...v, confirmPassword: e.target.value })} invalid={!!fe.confirmPassword} /></Field>
       <Button type="submit" loading={busy}>Change password</Button>
     </form>
   );

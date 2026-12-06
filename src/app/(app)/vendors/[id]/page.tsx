@@ -5,6 +5,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { ConfirmAction } from "@/components/ui/confirm";
 import { AccessDenied, EmptyState } from "@/components/ui/feedback";
 import { Card, Code, DetailList, PageHeader } from "@/components/ui/layout";
+import { RevealText } from "@/components/ui/reveal";
 import { Table, Td } from "@/components/ui/table";
 import { Icon } from "@/components/icons";
 import { requirePageActor } from "@/lib/auth/session";
@@ -101,7 +102,7 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
               <DetailList
                 items={[
                   { label: "Account holder", value: v.bank.bankAccountName ?? "—", full: true },
-                  { label: "Account number", value: v.bank.bankAccountNumber ? <span className="tabular font-mono">{v.bank.bankAccountNumber}</span> : "—", full: true },
+                  { label: "Account number", value: v.bank.bankAccountNumber ? <RevealText value={v.bank.bankAccountNumber} masked={`••••${v.bank.bankAccountNumber.slice(-4)}`} label="account number" /> : "—", full: true },
                   { label: "IFSC", value: v.bank.bankIfsc ?? "—" },
                   { label: "Bank", value: v.bank.bankName ?? "—" },
                 ]}

@@ -23,7 +23,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/users">) {
   const roles = assignableRoles(actor.role);
   return (
     <>
-      <PageHeader title="Users & roles" subtitle="Internal staff accounts. Candidate and vendor accounts are managed from their profiles." actions={actor.status === "ACTIVE" && roles.length > 0 && <CreateUserButton roles={roles} />} />
+      <PageHeader title="Users & roles" subtitle="Every sign-in account. Staff accounts are managed here; candidate and vendor accounts from their own profiles." actions={actor.status === "ACTIVE" && roles.length > 0 && <CreateUserButton roles={roles} />} />
       <Card padded={false}>
         <FilterBar placeholder="Search name or email…" filters={[{ name: "role", label: "Role", options: ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] })) }]} />
         {data.items.length === 0 ? (

@@ -4,6 +4,7 @@ import { LinkButton } from "@/components/ui/button";
 import { Pill, StatusBadge } from "@/components/ui/badge";
 import { AccessDenied, EmptyState } from "@/components/ui/feedback";
 import { Card, Code, DetailList, PageHeader } from "@/components/ui/layout";
+import { RevealText } from "@/components/ui/reveal";
 import { Table, Td } from "@/components/ui/table";
 import { Icon } from "@/components/icons";
 import { requirePageActor } from "@/lib/auth/session";
@@ -85,7 +86,7 @@ export default async function CandidatePage({ params }: PageProps<"/candidates/[
               <DetailList
                 items={[
                   { label: "Account holder", value: c.bank.bankAccountName ?? "—", full: true },
-                  { label: "Account number", value: c.bank.bankAccountNumber ? <span className="tabular font-mono">{c.bank.bankAccountNumber}</span> : "—" },
+                  { label: "Account number", value: c.bank.bankAccountNumber ? <RevealText value={c.bank.bankAccountNumber} masked={`••••${c.bank.bankAccountNumber.slice(-4)}`} label="account number" /> : "—" },
                   { label: "IFSC", value: c.bank.bankIfsc ?? "—" },
                   { label: "Bank", value: c.bank.bankName ?? "—" },
                   { label: "UPI ID", value: c.bank.upiId ?? "—" },

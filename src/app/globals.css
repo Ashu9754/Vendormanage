@@ -290,6 +290,13 @@ body {
   background-color: var(--navy);
 }
 
+/* Native checkboxes, radios and range sliders use the brand accent instead of the browser's blue. */
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  accent-color: var(--coral);
+}
+
 ::selection {
   background: rgb(255 90 78 / 0.35);
   color: var(--pearl);
