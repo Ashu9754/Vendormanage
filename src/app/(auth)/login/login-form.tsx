@@ -35,7 +35,7 @@ export function LoginForm({ reset }: { reset?: boolean }) {
   return (
     <div className={authPanel}>
       <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
-      <p className="mt-1 text-sm text-slate-500">Welcome back. Sign in to your annotation projects, QC queue and payouts.</p>
+      <p className="mt-1 text-sm text-slate-500">Welcome back. Sign in to your projects, tasks and payouts.</p>
       <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
         {reset && <Alert tone="success">Your password was updated. Sign in with your new password.</Alert>}
         {error && <Alert>{error}</Alert>}
