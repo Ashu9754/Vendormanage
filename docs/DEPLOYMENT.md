@@ -31,10 +31,27 @@ Keep secrets in the platform's secret store or in `.env.production` with `chmod 
 
 ## 2. First install
 
+On the server (Docker + Docker Compose installed), with only `docker-compose.prod.yml` and your `.env.production` (copied from `.env.production.example`):
+
 ```powershell
+# If the GitHub packages are private: docker login ghcr.io -u <github-user>  (a token with read:packages)
+docker compose -f docker-compose.prod.yml --env-file .env.production pull
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d postgres redis
 docker compose -f docker-compose.prod.yml --env-file .env.production run --rm migrate
 docker compose -f docker-compose.prod.yml --env-file .env.production run --rm worker npx prisma db seed
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d web worker
+```
+
+Then open `APP_URL`, sign in as the seeded Super Admin, change the password, and remove `SEED_SUPERADMIN_*` from `.env.production`.
+
+### Releasing an update
+
+Every green push to `main` publishes `ghcr.io/ashu9754/vendormanage-{web,worker,migrate}` tagged with the commit SHA and `latest`. To deploy a release, back up first (section 5), then:
+
+```powershell
+# set TAG=<commit sha> in .env.production (pinning a SHA makes rollback a one-line change)
+docker compose -f docker-compose.prod.yml --env-file .env.production pull
+docker compose -f docker-compose.prod.yml --env-file .env.production run --rm migrate
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d web worker
 ```
 
@@ -85,11 +102,11 @@ Uploaded spreadsheets and documents are parsed in memory (10 MB limit) and the o
 
 ## 8. CI/CD
 
-`.github/workflows/ci.yml`: Postgres and Redis services → `prisma migrate deploy` → lint → typecheck → full test suite → production build. On `main` it builds the `web`, `worker` and `migrate` images tagged with the commit SHA. Add your registry push and deploy step there. Deploy only images whose CI run passed.
+`.github/workflows/ci.yml` runs on every push and pull request with Postgres, Redis and Mailpit services, in this order: `prisma migrate deploy`, lint, typecheck, the full test suite, and a production build. On a push to `main` that passes, it builds the `web`, `worker` and `migrate` images and publishes them to GitHub Container Registry, tagged with the commit SHA and `latest`. Deploy only SHAs whose CI run is green.
 
 ## 9. Rollback
 
-1. App rollback: redeploy the previous image tags (`web` and `worker` together). Schema changes are backward-compatible (section 3), so no DB action is needed.
+1. App rollback: set `TAG` back to the previous green commit SHA, then `pull` and `up -d web worker`. Schema changes are backward-compatible (section 3), so no DB action is needed.
 2. Bad migration: fix forward with a new migration. If data was damaged, restore the pre-release backup (or PITR to just before the release) into a new database, verify, and switch `DATABASE_URL`.
 3. Financial corrections after a rollback: run `npm run finance:verify`, then `npm run finance:recalc` if it reports differences. It records revisions and RECALCULATION adjustments and never rewrites paid history.
 

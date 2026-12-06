@@ -1,6 +1,11 @@
-# Production-style stack for a single host. Secrets come from .env.production
-# (never committed). For managed Postgres/Redis, delete those services and point
-# DATABASE_URL / REDIS_URL at the managed endpoints.
+# Production stack for a single host. Secrets come from .env.production (copy
+# .env.production.example; never commit it). For managed Postgres/Redis, delete
+# those services and point DATABASE_URL / REDIS_URL at the managed endpoints.
+#
+# Images are published by CI to GitHub Container Registry. Deploy a release with:
+#   TAG=<commit-sha or latest> docker compose -f docker-compose.prod.yml --env-file .env.production pull
+#   TAG=<...> docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+# (`build:` is kept so the same file also works from a source checkout with --build.)
 name: tsb-portal
 
 services:
@@ -24,12 +29,14 @@ services:
 
   migrate:
     build: { context: ., target: migrate }
+    image: ${IMAGE_PREFIX:-ghcr.io/ashu9754/vendormanage}-migrate:${TAG:-latest}
     env_file: .env.production
     depends_on: { postgres: { condition: service_healthy } }
     restart: "no"
 
   web:
     build: { context: ., target: web }
+    image: ${IMAGE_PREFIX:-ghcr.io/ashu9754/vendormanage}-web:${TAG:-latest}
     env_file: .env.production
     environment: { NODE_ENV: production, IMPORT_WORKER_EMBEDDED: "false" }
     restart: unless-stopped
@@ -40,6 +47,7 @@ services:
 
   worker:
     build: { context: ., target: worker }
+    image: ${IMAGE_PREFIX:-ghcr.io/ashu9754/vendormanage}-worker:${TAG:-latest}
     env_file: .env.production
     environment: { NODE_ENV: production, IMPORT_WORKER_CONCURRENCY: "2" }
     restart: unless-stopped

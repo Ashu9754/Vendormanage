@@ -47,3 +47,4 @@ docs/LOCAL_QA_ACCOUNTS.md
 
 # Local tool settings
 .claude/
+!.env.production.example

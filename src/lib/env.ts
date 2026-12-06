@@ -31,7 +31,8 @@ export const envSchema = z
     if (e.NODE_ENV === "production") {
       if (!e.APP_URL.startsWith("https://") && !/^http:\/\/(localhost|127\.0\.0\.1)/.test(e.APP_URL)) ctx.addIssue({ code: "custom", path: ["APP_URL"], message: "must use https in production" });
       if (!e.REDIS_URL) ctx.addIssue({ code: "custom", path: ["REDIS_URL"], message: "required in production (durable import queue, shared rate limits)" });
-      if (/tsb_dev_password|changeme/i.test(e.DATABASE_URL)) ctx.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "uses the development password" });
+      if (/tsb_dev_password|change-?me/i.test(e.DATABASE_URL)) ctx.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "uses a development or placeholder password" });
+      if (e.REDIS_URL && /change-?me/i.test(e.REDIS_URL)) ctx.addIssue({ code: "custom", path: ["REDIS_URL"], message: "uses a placeholder password" });
     }
   });
 

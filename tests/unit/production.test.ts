@@ -21,6 +21,11 @@ describe("environment validation", () => {
     expect(text).toMatch(/SMTP_FROM/);
     expect(text).not.toContain("secret-host");
   });
+  it("rejects the placeholder passwords from .env.production.example", () => {
+    const r = validateEnv({ ...base, NODE_ENV: "production", DATABASE_URL: "postgresql://tsb:change-me-long-random@postgres:5432/tsb", REDIS_URL: "redis://:change-me-long-random@redis:6379/0" } as NodeJS.ProcessEnv);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.problems.join(" ")).toMatch(/DATABASE_URL.*placeholder[\s\S]*REDIS_URL.*placeholder/);
+  });
   it("rejects the development database password in production", () => {
     const r = validateEnv({ ...base, NODE_ENV: "production", DATABASE_URL: "postgresql://tsb:tsb_dev_password@db/tsb" } as NodeJS.ProcessEnv);
     expect(r.ok).toBe(false);

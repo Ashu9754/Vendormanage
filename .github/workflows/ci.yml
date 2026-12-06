@@ -42,12 +42,28 @@ jobs:
         env: { NODE_ENV: production, APP_URL: "https://ci.invalid" }
 
   images:
+    # Publishes ready-to-run images to GitHub Container Registry for every green build on main:
+    #   ghcr.io/<owner>/<repo>-web | -worker | -migrate, tagged with the commit SHA and "latest".
     needs: test
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    strategy:
+      matrix: { target: [web, worker, migrate] }
     steps:
       - uses: actions/checkout@v4
-      - run: docker build --target web -t tsb-portal-web:${{ github.sha }} .
-      - run: docker build --target worker -t tsb-portal-worker:${{ github.sha }} .
-      - run: docker build --target migrate -t tsb-portal-migrate:${{ github.sha }} .
-      # Push to your registry here (docker/login-action + docker push), tagged by commit SHA so any release can be rolled back.
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Image name (lower-case, as GHCR requires)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-${{ matrix.target }}" >> "$GITHUB_ENV"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha,scope=${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target }}
