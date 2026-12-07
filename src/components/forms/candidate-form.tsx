@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api, type FieldErrors } from "@/lib/client/api";
 import { Button } from "../ui/button";
 import { Alert } from "../ui/feedback";
-import { ChipSelect, Field, FormSection, Input, PasswordInput, Select, TagInput } from "../ui/form";
+import { Field, MultiSelect, FormSection, Input, PasswordInput, Select, TagInput } from "../ui/form";
 import { CreatedPanel, type MailResult } from "./created-panel";
 
 type Opt = { id: string; name: string };
@@ -129,7 +129,7 @@ export function CandidateForm({
 
       <FormSection title="Skills & languages" description="Used to match candidates to projects.">
         <Field label="Preferred languages" required error={fe.languageIds} className="sm:col-span-2">
-          <ChipSelect options={languages} value={v.languageIds} onChange={(x) => set("languageIds", x)} invalid={!!fe.languageIds} />
+          <MultiSelect options={languages} value={v.languageIds} onChange={(x) => set("languageIds", x)} invalid={!!fe.languageIds} placeholder="Select languages" />
         </Field>
         <Field label="Skills" error={fe.skills} hint="Press Enter after each skill." className="sm:col-span-2">
           <TagInput value={v.skills} onChange={(x) => set("skills", x)} placeholder="e.g. Transcription, Annotation" />

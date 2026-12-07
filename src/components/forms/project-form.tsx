@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api, type FieldErrors } from "@/lib/client/api";
 import { Button } from "../ui/button";
 import { Alert } from "../ui/feedback";
-import { ChipSelect, Field, FormSection, Input, Select, Textarea } from "../ui/form";
+import { ChipSelect, Field, MultiSelect, FormSection, Input, Select, Textarea } from "../ui/form";
 
 type Opt = { id: string; name: string };
 export interface ProjectFormValues {
@@ -108,7 +108,7 @@ export function ProjectForm({
 
       <FormSection title="Scope" description="Languages and work types covered. Multiple selections allowed.">
         <Field label="Languages" required error={fe.languageIds} className="sm:col-span-2">
-          <ChipSelect options={languages} value={v.languageIds} onChange={(x) => set("languageIds", x)} invalid={!!fe.languageIds} />
+          <MultiSelect options={languages} value={v.languageIds} onChange={(x) => set("languageIds", x)} invalid={!!fe.languageIds} placeholder="Select languages" />
         </Field>
         <Field label="Work types" required error={fe.workTypeIds} className="sm:col-span-2">
           <ChipSelect options={workTypes} value={v.workTypeIds} onChange={(x) => set("workTypeIds", x)} invalid={!!fe.workTypeIds} />

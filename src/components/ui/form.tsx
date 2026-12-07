@@ -1,5 +1,5 @@
 "use client";
-import { useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { Icon } from "../icons";
 
 /**
@@ -93,6 +93,90 @@ export function ChipSelect({ options, value, onChange, invalid: bad }: { options
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * Multi-select dropdown with search: the closed control lists the chosen names, the open panel
+ * shows a checkbox list. Use it instead of ChipSelect when the option list is long.
+ */
+export function MultiSelect({ options, value, onChange, invalid: bad, placeholder = "Select…" }: { options: { id: string; name: string }[]; value: string[]; onChange: (v: string[]) => void; invalid?: boolean; placeholder?: string }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const chosen = options.filter((o) => value.includes(o.id));
+  const shown = q ? options.filter((o) => o.name.toLowerCase().includes(q.trim().toLowerCase())) : options;
+  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className={`flex min-h-10 w-full items-center gap-2 py-1.5 pr-9 text-left ${controlLook} ${bad ? invalid : ""}`}
+      >
+        {chosen.length === 0 ? (
+          <span className="py-0.5 text-slate-400">{placeholder}</span>
+        ) : (
+          <span className="flex flex-wrap gap-1">
+            {chosen.map((o) => (
+              <span key={o.id} className="rounded-full bg-coral/15 px-2 py-0.5 text-xs font-medium text-coral ring-1 ring-coral/30">
+                {o.name}
+              </span>
+            ))}
+          </span>
+        )}
+        <Icon name="chevronRight" className={`pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-400 transition-transform ${open ? "-rotate-90" : "rotate-90"}`} />
+      </button>
+      {open && (
+        // preventDefault keeps the surrounding <label> from re-clicking the trigger.
+        <div onClick={(e) => e.preventDefault()} className="absolute inset-x-0 z-30 mt-1.5 overflow-hidden rounded-lg bg-[#131c2e] shadow-[var(--shadow-card)] ring-1 ring-pearl/15">
+          {options.length > 8 && (
+            <div className="border-b border-pearl/10 p-2">
+              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className={`${control} h-9`} />
+            </div>
+          )}
+          <ul role="listbox" aria-multiselectable className="max-h-60 overflow-y-auto py-1">
+            {shown.length === 0 && <li className="px-3 py-2 text-xs text-slate-400">No matches</li>}
+            {shown.map((o) => {
+              const on = value.includes(o.id);
+              return (
+                <li key={o.id} role="option" aria-selected={on}>
+                  <button type="button" onClick={() => toggle(o.id)} className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-pearl hover:bg-pearl/[0.06]">
+                    <span className={`grid size-4 shrink-0 place-items-center rounded ring-1 ring-inset ${on ? "bg-coral text-white ring-coral" : "ring-pearl/30"}`}>
+                      {on && <Icon name="check" className="size-3" />}
+                    </span>
+                    {o.name}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {value.length > 0 && (
+            <div className="flex items-center justify-between border-t border-pearl/10 px-3 py-2 text-xs">
+              <span className="text-slate-400">{value.length} selected</span>
+              <button type="button" onClick={() => onChange([])} className="font-medium text-coral hover:underline">
+                Clear
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
