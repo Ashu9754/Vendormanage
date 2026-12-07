@@ -35,9 +35,9 @@ export function LoginForm({ reset }: { reset?: boolean }) {
   const big = "h-12 text-[15px]";
   return (
     <div className={authPanel}>
-      <h2 className="font-display text-[34px] font-semibold leading-tight tracking-tight sm:text-[38px]">Sign in</h2>
+      <h2 className="font-display text-[34px] font-semibold leading-tight tracking-tight sm:text-[38px] short:sm:text-[32px]">Sign in</h2>
       <p className="mt-2 text-base text-slate-600">Welcome back. Sign in to your projects, tasks and payouts.</p>
-      <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
+      <form onSubmit={submit} className="mt-8 space-y-5 short:mt-5 short:space-y-4" noValidate>
         {reset && <Alert tone="success">Your password was updated. Sign in with your new password.</Alert>}
         {error && <Alert>{error}</Alert>}
         <Field label="Email" error={fe.email}>
@@ -60,7 +60,7 @@ export function LoginForm({ reset }: { reset?: boolean }) {
           Sign in
         </button>
       </form>
-      <div className="my-6 flex items-center gap-4 text-xs font-medium text-slate-500" aria-hidden>
+      <div className="my-6 short:my-4 flex items-center gap-4 text-xs font-medium text-slate-500" aria-hidden>
         <span className="h-px flex-1 bg-pearl/15" />OR<span className="h-px flex-1 bg-pearl/15" />
       </div>
       <Link href="/register" className="flex h-12 w-full items-center justify-center gap-3 rounded-lg px-4 text-[15px] text-pearl ring-1 ring-inset ring-pearl/25 hover:bg-pearl/[0.04] hover:ring-pearl/45">

@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Short screens (laptops at 100% zoom): the sign-in pages tighten so nothing scrolls. */
+@custom-variant short (@media (max-height: 820px));
+@custom-variant tiny (@media (max-height: 700px));
+
 /*
  * TSB design tokens, taken from the TSB Technologies logo:
  *   Charcoal  #131518  page        Sunrise Orange #F28A12  accent (the sun and the "TS")

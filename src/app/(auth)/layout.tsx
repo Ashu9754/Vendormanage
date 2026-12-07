@@ -49,25 +49,25 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="relative isolate min-h-screen overflow-clip bg-[#0b1220] text-pearl">
       <Corners />
-      <div className="group relative mx-auto grid min-h-screen max-w-7xl items-center has-[[data-tall]]:items-start gap-10 px-6 py-12 sm:px-10 lg:grid-cols-2 lg:gap-16 lg:px-16">
+      <div className="group relative mx-auto grid min-h-screen max-w-7xl items-center has-[[data-tall]]:items-start gap-10 px-6 py-12 short:py-6 sm:px-10 lg:grid-cols-2 lg:gap-16 lg:px-16">
         {/* Welcome: one centred column. */}
         <section className="hidden flex-col items-center text-center lg:flex lg:group-has-[[data-tall]]:sticky lg:group-has-[[data-tall]]:top-12">
-          <FullLogo className="h-auto w-[240px]" />
-          <span aria-hidden className="mt-4 h-[3px] w-14 rounded-full bg-coral" />
-          <p className="mt-7 font-display text-lg font-semibold text-coral">Greetings from TSB Technologies!</p>
-          <h1 className="mt-3 font-display text-[44px] font-bold leading-[1.15] tracking-tight xl:text-[50px]">
+          <FullLogo className="h-auto w-[240px] short:w-[180px] tiny:w-[150px]" />
+          <span aria-hidden className="mt-4 h-[3px] w-14 rounded-full bg-coral short:mt-3" />
+          <p className="mt-7 font-display text-lg font-semibold text-coral short:mt-4">Greetings from TSB Technologies!</p>
+          <h1 className="mt-3 font-display text-[44px] font-bold leading-[1.15] tracking-tight xl:text-[50px] short:xl:text-[44px] tiny:text-[38px] tiny:xl:text-[40px]">
             Vendor &amp; Candidate
             <span className="block text-coral">Management Portal</span>
           </h1>
-          <p className="mt-5 max-w-md text-lg leading-relaxed text-slate-600">A unified platform for project reporting, task management, and timely payouts.</p>
+          <p className="mt-5 max-w-md text-lg leading-relaxed text-slate-600 short:mt-3 short:text-base">A unified platform for project reporting, task management, and timely payouts.</p>
 
-          <dl className="mt-10 flex items-center gap-8 xl:gap-10">
+          <dl className="mt-10 flex items-center gap-8 short:mt-6 xl:gap-10">
             {STATS.map((s, i) => (
               <div key={s.label} className="flex items-center gap-8 xl:gap-10">
                 {i > 0 && <span aria-hidden className="h-16 w-px bg-pearl/25" />}
                 <div className="flex items-center gap-4 text-left">
-                  <span className="grid size-[68px] shrink-0 place-items-center rounded-xl bg-coral/[0.12] text-coral ring-1 ring-coral/25">
-                    <Icon name={s.icon} className="size-9" />
+                  <span className="grid size-[68px] shrink-0 place-items-center rounded-xl bg-coral/[0.12] text-coral ring-1 ring-coral/25 short:size-14">
+                    <Icon name={s.icon} className="size-9 short:size-7" />
                   </span>
                   <div>
                     <dt className="sr-only">{s.label}</dt>
@@ -79,7 +79,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
             ))}
           </dl>
 
-          <p className="mt-12 font-display text-2xl font-semibold tracking-tight">
+          <p className="mt-12 font-display text-2xl font-semibold tracking-tight short:mt-7 tiny:text-xl">
             Together We Grow. <span className="text-coral">Together We Succeed.</span>
           </p>
           <span aria-hidden className="mt-3 h-[3px] w-32 rounded-full bg-coral" />
