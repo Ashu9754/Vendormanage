@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CandidateForm } from "@/components/forms/candidate-form";
 import { VendorForm } from "@/components/forms/vendor-form";
+import { authPanel } from "@/components/ui/layout";
 import { getCurrentActor } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { vendorOptions } from "@/lib/services/vendors";
@@ -27,8 +28,8 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
     </Link>
   );
   return (
-    <div className="-mx-6 sm:mx-0 lg:-mr-24 xl:-mr-48">
-      <h2 className="text-2xl font-semibold tracking-tight">Create your account</h2>
+    <div data-tall className={authPanel}>
+      <h2 className="font-display text-3xl font-semibold tracking-tight">Create your account</h2>
       <p className="mt-1 text-sm text-slate-500">Join as an annotator or as a vendor partner. TSB reviews every registration before access is granted.</p>
       <div className="mt-6 flex gap-1 rounded-lg bg-slate-100 p-1">
         {tab("candidate", "I'm a candidate")}

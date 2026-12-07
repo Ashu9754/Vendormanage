@@ -27,24 +27,36 @@ export function Field({ label, error, hint, required, children, className = "" }
   );
 }
 
-export function Input({ invalid: bad, className = "", ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
-  return <input className={`${control} ${bad ? invalid : ""} ${className}`} {...rest} />;
+/** A leading icon inside a control (e.g. a mail icon in an email field). */
+function Lead({ icon }: { icon?: string }) {
+  return icon ? <Icon name={icon} className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-slate-400" /> : null;
+}
+
+export function Input({ invalid: bad, className = "", icon, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean; icon?: string }) {
+  if (!icon) return <input className={`${control} ${bad ? invalid : ""} ${className}`} {...rest} />;
+  return (
+    <span className="relative block">
+      <Lead icon={icon} />
+      <input className={`${control} pl-11 ${bad ? invalid : ""} ${className}`} {...rest} />
+    </span>
+  );
 }
 
 /** Password field with a show/hide toggle, so people can check what they typed (no paste-only flows). */
-export function PasswordInput({ invalid: bad, className = "", ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { invalid?: boolean }) {
+export function PasswordInput({ invalid: bad, className = "", icon, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { invalid?: boolean; icon?: string }) {
   const [shown, setShown] = useState(false);
   return (
     <span className="relative block">
-      <input type={shown ? "text" : "password"} className={`${control} pr-10 ${bad ? invalid : ""} ${className}`} spellCheck={false} autoCapitalize="none" {...rest} />
+      <Lead icon={icon} />
+      <input type={shown ? "text" : "password"} className={`${control} pr-10 ${icon ? "pl-11" : ""} ${bad ? invalid : ""} ${className}`} spellCheck={false} autoCapitalize="none" {...rest} />
       <button
         type="button"
         onClick={() => setShown((s) => !s)}
         aria-label={shown ? "Hide password" : "Show password"}
         aria-pressed={shown}
-        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-[var(--radius-control)] text-slate-400 hover:text-pearl focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-coral"
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-[var(--radius-control)] text-slate-400 hover:text-pearl focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-coral"
       >
-        <Icon name={shown ? "eyeOff" : "eye"} className="size-4" />
+        <Icon name={shown ? "eyeOff" : "eye"} className={icon ? "size-5" : "size-4"} />
       </button>
     </span>
   );

@@ -293,6 +293,7 @@
 
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-display: var(--font-poppins), var(--font-plex-sans), ui-sans-serif, sans-serif;
 }
 
 @layer base {

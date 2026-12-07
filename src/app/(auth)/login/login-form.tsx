@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/icons";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input, PasswordInput } from "@/components/ui/form";
 import { api, type FieldErrors } from "@/lib/client/api";
@@ -32,34 +32,43 @@ export function LoginForm({ reset }: { reset?: boolean }) {
     router.refresh();
   };
 
+  const big = "h-12 text-[15px]";
   return (
     <div className={authPanel}>
-      <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
-      <p className="mt-1 text-sm text-slate-500">Welcome back. Sign in to your projects, tasks and payouts.</p>
-      <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
+      <h2 className="font-display text-[34px] font-semibold leading-tight tracking-tight sm:text-[38px]">Sign in</h2>
+      <p className="mt-2 text-base text-slate-600">Welcome back. Sign in to your projects, tasks and payouts.</p>
+      <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
         {reset && <Alert tone="success">Your password was updated. Sign in with your new password.</Alert>}
         {error && <Alert>{error}</Alert>}
         <Field label="Email" error={fe.email}>
-          <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required invalid={!!fe.email} />
+          <Input icon="mail" type="email" autoComplete="email" placeholder="Enter your email" value={email} onChange={(e) => setEmail(e.target.value)} required invalid={!!fe.email} className={big} />
         </Field>
         <Field label="Password" error={fe.password}>
-          <PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required invalid={!!fe.password} />
+          <PasswordInput icon="lockRound" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} required invalid={!!fe.password} className={big} />
         </Field>
-        <div className="flex justify-end">
-          <Link href="/forgot-password" className="text-xs font-medium text-brand-600 hover:text-brand-800">
+        <div className="-mt-1 flex justify-end">
+          <Link href="/forgot-password" className="text-sm font-semibold text-coral hover:text-brand-800">
             Forgot password?
           </Link>
         </div>
-        <Button type="submit" loading={busy} className="w-full">
+        <button
+          type="submit"
+          disabled={busy}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-coral font-display text-lg font-semibold text-white shadow-[0_8px_24px_-8px_rgb(242_138_18/0.6)] hover:bg-[#ff9a26] active:bg-[#e07d0c] disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {busy && <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden />}
           Sign in
-        </Button>
+        </button>
       </form>
-      <p className="mt-8 text-center text-sm text-slate-500">
-        New candidate or vendor partner?{" "}
-        <Link href="/register" className="font-medium text-brand-600 hover:text-brand-800">
-          Register here
-        </Link>
-      </p>
+      <div className="my-6 flex items-center gap-4 text-xs font-medium text-slate-500" aria-hidden>
+        <span className="h-px flex-1 bg-pearl/15" />OR<span className="h-px flex-1 bg-pearl/15" />
+      </div>
+      <Link href="/register" className="flex h-12 w-full items-center justify-center gap-3 rounded-lg px-4 text-[15px] text-pearl ring-1 ring-inset ring-pearl/25 hover:bg-pearl/[0.04] hover:ring-pearl/45">
+        <Icon name="userPlus" className="size-5 shrink-0" />
+        <span>
+          New candidate or vendor partner? <span className="font-semibold text-coral">Register here</span>
+        </span>
+      </Link>
     </div>
   );
 }
