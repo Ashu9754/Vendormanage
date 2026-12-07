@@ -27,7 +27,8 @@ export default async function CandidatePage({ params }: PageProps<"/candidates/[
   const assignments = internal
     ? await prisma.candidateAssignment.findMany({ where: { candidateId: id }, include: { project: { select: { id: true, code: true, name: true, status: true } }, language: { select: { name: true } }, workType: { select: { name: true } }, platform: { select: { name: true } } }, orderBy: { createdAt: "desc" } })
     : [];
-  const canEdit = actor.status === "ACTIVE" && (can(actor.role, "candidate:update") || actor.candidateId === id);
+  const ownTeam = actor.role === "VENDOR" && !!actor.vendorId && c.vendor?.id === actor.vendorId;
+  const canEdit = actor.status === "ACTIVE" && (can(actor.role, "candidate:update") || actor.candidateId === id || ownTeam);
   const isAdmin = can(actor.role, "candidate:approve") && actor.status === "ACTIVE";
 
   return (
@@ -38,7 +39,7 @@ export default async function CandidatePage({ params }: PageProps<"/candidates/[
         subtitle={<span className="flex items-center gap-2"><Code>{c.code}</Code> Registered {fmtDate(c.createdAt)}</span>}
         actions={
           <>
-            <CandidateActions id={c.id} status={c.status} name={c.fullName} canApprove={isAdmin} canDelete={isAdmin && can(actor.role, "candidate:delete")} />
+            <CandidateActions id={c.id} status={c.status} name={c.fullName} canApprove={isAdmin} canDelete={isAdmin && can(actor.role, "candidate:delete")} canManageTeam={ownTeam && actor.status === "ACTIVE"} />
             {canEdit && <LinkButton href={actor.candidateId === id ? "/profile/edit" : `/candidates/${c.id}/edit`} size="sm"><Icon name="edit" className="size-3.5" />Edit</LinkButton>}
           </>
         }

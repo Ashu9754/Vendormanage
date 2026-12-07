@@ -102,7 +102,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             {p.candidateAssignments.length === 0 ? (
               <EmptyState title="No candidates assigned" description={p.canManageAssignments ? "Candidates from a vendor partner can be assigned once that vendor is on the project." : undefined} />
             ) : (
-              <Table head={["Assignment", "Candidate", "Language · Work type", "External ID", "Vendor", actor.role === "CANDIDATE" ? "Your rate" : "Candidate rate", "Assigned", "Status"]}>
+              <Table head={["Assignment", "Candidate", "Language · Work type", "External ID", "Vendor", actor.role === "CANDIDATE" ? "Your rate" : actor.role === "VENDOR" ? "Team rate" : "Candidate rate", "Assigned", "Status"]}>
                 {p.candidateAssignments.map((a) => (
                   <tr key={a.id}>
                     <Td><Code>{a.code}</Code>{a.importCode && <div className="mt-0.5 text-[11px] text-slate-400">via {a.importCode}</div>}</Td>
@@ -110,7 +110,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                     <Td>{a.language.name}<div className="text-xs text-slate-500">{a.workType.name}</div></Td>
                     <Td><span className="font-mono text-xs">{a.externalCandidateId}</span><div className="text-xs text-slate-500">{a.platform?.name ?? "—"}</div></Td>
                     <Td>{a.vendor ? a.vendor.name : <span className="text-slate-400">Direct</span>}</Td>
-                    <Td className="tabular">{fmtMoney(a.candidateRate, p.currency)}{a.hasRateOverride && <div className="text-[11px] text-amber-700">override</div>}</Td>
+                    <Td className="tabular">{a.rateSetByVendor && a.candidateRate === null ? <span className="text-xs text-slate-500">{internal ? "Paid by vendor" : "Not set"}</span> : fmtMoney(a.candidateRate, p.currency)}{a.hasRateOverride && <div className="text-[11px] text-amber-700">override</div>}</Td>
                     <Td className="text-xs">{fmtDate(a.assignmentDate)}</Td>
                     <Td>{p.canManageAssignments ? <AssignmentStatus url={`/api/projects/${p.id}/candidates/${a.id}`} status={a.status} label={`${a.candidate.fullName} (${a.language.name})`} /> : <StatusBadge status={a.status} />}</Td>
                   </tr>

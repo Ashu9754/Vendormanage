@@ -7,6 +7,7 @@
  *   revenue  = live client billing lines; margin = revenue − candidate − vendor earned
  */
 import { Prisma, type WorkStatus } from "@prisma/client";
+import { myTeamEarnings } from "./team-payouts";
 import { cached } from "../cache";
 import { prisma } from "../db";
 import { can, type Actor } from "../rbac";
@@ -167,7 +168,7 @@ export async function dashboardStats(actor: Actor) {
         prisma.vendorAssignment.findMany({ where: { vendorId, status: { not: "REMOVED" }, project: { status: { not: "DRAFT" } } }, select: { project: { select: { id: true, code: true, name: true, status: true } } } }),
         workTotals(workScope(actor)),
         moneyFor({ recipientType: "VENDOR", vendorId }, { recipientType: "VENDOR", vendorId }, { recipientType: "VENDOR", vendorId }),
-        prisma.workRecord.groupBy({ by: ["candidateId"], where: { vendorId }, _sum: { submittedQty: true, approvedQty: true, rejectedQty: true, reworkQty: true, finalApprovedQty: true, vendorPayout: true }, _count: { _all: true } }),
+        prisma.workRecord.groupBy({ by: ["candidateId"], where: { vendorId }, _sum: { submittedQty: true, approvedQty: true, rejectedQty: true, reworkQty: true, finalApprovedQty: true, vendorPayout: true, teamPayout: true }, _count: { _all: true } }),
         prisma.payable.findMany({ where: { vendorId, status: { not: "CANCELLED" } }, orderBy: { createdAt: "desc" }, take: 10, select: { id: true, code: true, status: true, finalPayable: true, paidAmount: true, pendingAmount: true, project: { select: { code: true } } } }),
         prisma.paymentTransaction.findMany({ where: { vendorId }, orderBy: { paymentDate: "desc" }, take: 10, select: { id: true, code: true, amount: true, paymentDate: true, method: true } }),
       ]);
@@ -176,7 +177,7 @@ export async function dashboardStats(actor: Actor) {
         ...base, kind: "vendor" as const, vendor,
         team: Object.fromEntries(team.map((t) => [t.status, t._count._all])), teamSize: team.reduce((a, t) => a + t._count._all, 0),
         projects: projects.map((p) => p.project), work, money,
-        perCandidate: perCandidate.map((p) => ({ candidate: names.find((n) => n.id === p.candidateId), records: p._count._all, submitted: s(p._sum.submittedQty), approved: s(p._sum.approvedQty), rejected: s(p._sum.rejectedQty), rework: s(p._sum.reworkQty), finalApproved: s(p._sum.finalApprovedQty), vendorPayout: s(p._sum.vendorPayout) })),
+        perCandidate: perCandidate.map((p) => ({ candidate: names.find((n) => n.id === p.candidateId), records: p._count._all, submitted: s(p._sum.submittedQty), approved: s(p._sum.approvedQty), rejected: s(p._sum.rejectedQty), rework: s(p._sum.reworkQty), finalApproved: s(p._sum.finalApprovedQty), vendorPayout: s(p._sum.vendorPayout), teamPayout: s(p._sum.teamPayout) })),
         payables: payables.map((p) => ({ ...p, finalPayable: p.finalPayable.toString(), paidAmount: p.paidAmount.toString(), pendingAmount: p.pendingAmount.toString() })),
         txns: txns.map((t) => ({ ...t, amount: t.amount.toString() })),
       };
@@ -196,13 +197,17 @@ export async function dashboardStats(actor: Actor) {
         prisma.payable.findMany({ where: { candidateId, status: { not: "CANCELLED" } }, orderBy: { createdAt: "desc" }, take: 10, select: { id: true, code: true, status: true, finalPayable: true, paidAmount: true, pendingAmount: true, project: { select: { code: true } } } }),
         prisma.paymentTransaction.findMany({ where: { candidateId }, orderBy: { paymentDate: "desc" }, take: 10, select: { id: true, code: true, amount: true, paymentDate: true, method: true } }),
       ]);
+      // A vendor's candidate is paid by the vendor, not TSB: show the vendor's ledger instead.
+      const team = candidate?.vendor ? await myTeamEarnings(actor) : null;
+      const teamMoney = team?.vendor ? { earned: team.totals.earned, paid: team.totals.paid, pending: team.totals.pending, payable: team.totals.earned } : null;
       return {
         ...base, kind: "candidate" as const,
+        paidBy: candidate?.vendor?.name ?? null,
         candidate: candidate && { code: candidate.code, fullName: candidate.fullName, status: candidate.status, vendor: candidate.vendor, languages: candidate.languages.map((l) => l.language.name), paymentOnFile: !!(candidate.bankAccountNumber || candidate.upiId) },
         assignments: assignments.map((a) => ({ id: a.id, code: a.code, status: a.status, externalCandidateId: a.externalCandidateId, platform: a.platform?.name ?? null, language: a.language.name, workType: a.workType.name, project: a.project })),
-        work, money,
-        payables: payables.map((p) => ({ ...p, finalPayable: p.finalPayable.toString(), paidAmount: p.paidAmount.toString(), pendingAmount: p.pendingAmount.toString() })),
-        txns: txns.map((t) => ({ ...t, amount: t.amount.toString() })),
+        work, money: teamMoney ?? money,
+        payables: teamMoney ? [] : payables.map((p) => ({ ...p, finalPayable: p.finalPayable.toString(), paidAmount: p.paidAmount.toString(), pendingAmount: p.pendingAmount.toString() })),
+        txns: team?.vendor ? team.payments.map((t) => ({ id: t.id, code: t.reference ?? "—", amount: t.amount, paymentDate: t.paidOn, method: t.method ?? "" })) : txns.map((t) => ({ ...t, amount: t.amount.toString() })),
       };
     }
   }

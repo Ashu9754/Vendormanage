@@ -2,7 +2,13 @@
  * Automatic payout calculation.
  *
  * For every work record and recipient (candidate, vendor if any, client) the
- * engine computes one payout line from ELIGIBLE final-approved work only:
+ * engine computes one payout line from ELIGIBLE final-approved work only.
+ *
+ * Vendor work (the record has a vendor): TSB pays the VENDOR only. TSB owes the
+ * candidate nothing (their candidate line is zero); what the vendor pays its
+ * candidate is the vendor's own `teamRate`, cached on the record as `teamPayout`
+ * and never part of TSB's payables.
+ *
  *
  *   per-hour / per-unit rates   amount = finalApprovedQty × rate
  *   FIXED_AMOUNT                amount = rate (once per eligible work record)
@@ -104,7 +110,7 @@ export async function recomputePayable(tx: Tx, payableId: string, reason: string
  */
 export async function recalcWorkFinance(tx: Tx, workRecordId: string, opts: { actorId: string | null; reason: string }) {
   await tx.$queryRaw`SELECT id FROM "WorkRecord" WHERE id = ${workRecordId} FOR UPDATE`;
-  const w = await tx.workRecord.findUniqueOrThrow({ where: { id: workRecordId }, include: { language: { select: { name: true } }, workType: { select: { name: true } } } });
+  const w = await tx.workRecord.findUniqueOrThrow({ where: { id: workRecordId }, include: { language: { select: { name: true } }, workType: { select: { name: true } }, assignment: { select: { teamRate: true } } } });
   const book = await RateBook.load(tx, [w.projectId]);
 
   const client = calculateLine(w, "CLIENT", book, null);
@@ -114,7 +120,12 @@ export async function recalcWorkFinance(tx: Tx, workRecordId: string, opts: { ac
     client.issue = null;
   }
   const clientBase = PAYOUT_ELIGIBLE.includes(w.status) ? (w.clientAmount ?? (client.issue ? null : client.amount)) : null;
-  const calcs: [RecipientType, LineCalc][] = [["CANDIDATE", calculateLine(w, "CANDIDATE", book, clientBase)], ["CLIENT", client]];
+  const eligible = PAYOUT_ELIGIBLE.includes(w.status);
+  // Vendor work: TSB owes the candidate nothing; the vendor pays its own team.
+  const candidate: LineCalc = w.vendorId
+    ? { quantity: ZERO, amount: ZERO, rateCardId: null, unit: null, rate: null, currency: client.currency, issue: null }
+    : calculateLine(w, "CANDIDATE", book, clientBase);
+  const calcs: [RecipientType, LineCalc][] = [["CANDIDATE", candidate], ["CLIENT", client]];
   if (w.vendorId) calcs.push(["VENDOR", calculateLine(w, "VENDOR", book, clientBase)]);
 
   for (const [recipientType, c] of calcs) await applyLine(tx, w, recipientType, c, opts);
@@ -128,8 +139,9 @@ export async function recalcWorkFinance(tx: Tx, workRecordId: string, opts: { ac
   await tx.workRecord.update({
     where: { id: workRecordId },
     data: {
-      eligibleQty: PAYOUT_ELIGIBLE.includes(w.status) ? w.finalApprovedQty : ZERO,
+      eligibleQty: eligible ? w.finalApprovedQty : ZERO,
       candidatePayout: get("CANDIDATE")?.amount ?? ZERO,
+      teamPayout: w.vendorId && eligible && w.assignment.teamRate ? round2(w.finalApprovedQty.mul(w.assignment.teamRate)) : ZERO,
       vendorPayout: get("VENDOR")?.amount ?? ZERO,
       clientBillable: get("CLIENT")?.amount ?? ZERO,
       payoutCalculatedAt: new Date(),

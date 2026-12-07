@@ -87,11 +87,13 @@ async function grouped(actor: Actor, f: Filters, by: "candidateId" | "vendorId" 
 async function recordList(actor: Actor, f: Filters, statuses: WorkStatus[], title: string, withPayout = false): Promise<ReportTable> {
   const recs = await prisma.workRecord.findMany({
     where: workWhere(actor, f, statuses),
-    select: { code: true, workDate: true, taskRef: true, status: true, unit: true, submittedQty: true, approvedQty: true, rejectedQty: true, reworkQty: true, finalApprovedQty: true, qcRemarks: true, approvalDate: true, candidatePayout: true, project: { select: { code: true } }, candidate: { select: { code: true, fullName: true } }, vendor: { select: { code: true } }, language: { select: { name: true } }, assignment: { select: { code: true, externalCandidateId: true } } },
+    select: { code: true, workDate: true, taskRef: true, status: true, unit: true, submittedQty: true, approvedQty: true, rejectedQty: true, reworkQty: true, finalApprovedQty: true, qcRemarks: true, approvalDate: true, candidatePayout: true, teamPayout: true, project: { select: { code: true } }, candidate: { select: { code: true, fullName: true } }, vendor: { select: { code: true } }, language: { select: { name: true } }, assignment: { select: { code: true, externalCandidateId: true } } },
     orderBy: [{ workDate: "asc" }, { code: "asc" }], take: MAX_ROWS,
   });
   const cols = ["Work ID", "Date", "Project", "Candidate", "Name", "Vendor", "Assignment", "External ID", "Language", "Task", "Status", "Submitted", "Approved", "Rejected", "Rework", "Final", "QC remarks", ...(withPayout ? ["Approval date", "Candidate payout"] : [])];
-  const rows = recs.map((w) => [w.code, day(w.workDate), w.project.code, w.candidate.code, w.candidate.fullName, w.vendor?.code ?? "", w.assignment.code, w.assignment.externalCandidateId, w.language.name, w.taskRef, w.status.replace(/_/g, " "), f2(w.submittedQty), f2(w.approvedQty), f2(w.rejectedQty), f2(w.reworkQty), f2(w.finalApprovedQty), w.qcRemarks ?? "", ...(withPayout ? [day(w.approvalDate), f2(w.candidatePayout)] : [])]);
+  // Vendors and candidates see the vendor-paid team payout too; TSB roles only TSB's own payout.
+  const team = actor.role === "VENDOR" || actor.role === "CANDIDATE";
+  const rows = recs.map((w) => [w.code, day(w.workDate), w.project.code, w.candidate.code, w.candidate.fullName, w.vendor?.code ?? "", w.assignment.code, w.assignment.externalCandidateId, w.language.name, w.taskRef, w.status.replace(/_/g, " "), f2(w.submittedQty), f2(w.approvedQty), f2(w.rejectedQty), f2(w.reworkQty), f2(w.finalApprovedQty), w.qcRemarks ?? "", ...(withPayout ? [day(w.approvalDate), f2(team ? w.candidatePayout.add(w.teamPayout) : w.candidatePayout)] : [])]);
   const numeric = cols.map((c) => ["Submitted", "Approved", "Rejected", "Rework", "Final", "Candidate payout"].includes(c));
   const totals = numeric.map((nm, i) => (nm ? rows.reduce((a, r) => a.add(r[i] || 0), new Prisma.Decimal(0)).toFixed(2) : i === 0 ? `Total (${rows.length})` : ""));
   return { title, subtitle: "", columns: cols, numeric, rows, totals };

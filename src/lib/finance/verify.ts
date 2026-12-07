@@ -39,7 +39,9 @@ export async function verifyFinance(db: Db, opts: { projectIds?: string[] } = {}
         client.issue = null;
       }
       const clientBase = eligible ? (w.clientAmount ?? (client.issue ? null : client.amount)) : null;
-      const expected: [RecipientType, ReturnType<typeof calculateLine>][] = [["CANDIDATE", calculateLine(w, "CANDIDATE", book, clientBase)], ["CLIENT", client]];
+      // Vendor work: TSB owes the candidate nothing (the vendor pays its own team).
+      const candidate = w.vendorId ? { ...calculateLine(w, "CANDIDATE", book, clientBase), amount: ZERO, issue: null } : calculateLine(w, "CANDIDATE", book, clientBase);
+      const expected: [RecipientType, ReturnType<typeof calculateLine>][] = [["CANDIDATE", candidate], ["CLIENT", client]];
       if (w.vendorId) expected.push(["VENDOR", calculateLine(w, "VENDOR", book, clientBase)]);
       const cache: Record<RecipientType, Prisma.Decimal> = { CANDIDATE: w.candidatePayout, VENDOR: w.vendorPayout, CLIENT: w.clientBillable };
       for (const [r, c] of expected) {

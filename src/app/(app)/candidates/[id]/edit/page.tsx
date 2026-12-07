@@ -17,16 +17,19 @@ export default async function EditCandidatePage({ params }: PageProps<"/candidat
   const actor = await requirePageActor();
   const { id } = await params;
   if (actor.candidateId === id) redirect("/profile/edit");
-  if (!can(actor.role, "candidate:update") || actor.status !== "ACTIVE") return <AccessDenied />;
+  const vendor = actor.role === "VENDOR";
+  if ((!can(actor.role, "candidate:update") && !vendor) || actor.status !== "ACTIVE") return <AccessDenied />;
   const res = await load(getCandidate(actor, id));
   if (res.denied) return <AccessDenied />;
   const c = res.data;
+  // Vendors edit only their own team (getCandidate is already scoped to it) and cannot change the vendor.
+  if (vendor && c.vendor?.id !== actor.vendorId) return <AccessDenied />;
   const [languages, vendors] = await Promise.all([prisma.language.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }), vendorOptions({ includePending: true })]);
   return (
     <>
       <PageHeader title={`Edit ${c.fullName}`} subtitle={`Permanent ID ${c.code} cannot be changed.`} back={{ href: `/candidates/${id}`, label: "Back to profile" }} />
       <Card>
-        <CandidateForm mode="edit" id={id} initial={candidateInitial(c)} languages={languages} vendors={vendors} showVendor />
+        <CandidateForm mode="edit" id={id} initial={candidateInitial(c)} languages={languages} vendors={vendors} showVendor={!vendor} />
       </Card>
     </>
   );

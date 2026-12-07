@@ -40,9 +40,13 @@ function maskAccount(n: string | null) {
   return n ? `••••${n.slice(-4)}` : null;
 }
 
+/** The candidate is in the acting vendor's team. */
+const ownTeam = (actor: Actor, c: { vendorId: string | null }) => actor.role === "VENDOR" && !!actor.vendorId && c.vendorId === actor.vendorId;
+
 /** Field-level visibility: bank details only for Admin/Finance and the candidate themself. */
 export function toCandidateDTO(c: CandidateRow, actor: Actor) {
-  const seesBank = can(actor.role, "candidate:read_bank") || actor.candidateId === c.id;
+  // A vendor pays its own team, so it sees its own team members' bank details.
+  const seesBank = can(actor.role, "candidate:read_bank") || actor.candidateId === c.id || ownTeam(actor, c);
   return {
     id: c.id,
     code: c.code,
@@ -178,6 +182,8 @@ export async function updateCandidate(actor: Actor, id: string, raw: unknown, me
   let input: Record<string, unknown>;
   if (can(actor.role, "candidate:update")) input = parse(candidateUpdateSchema, raw);
   else if (self) input = parse(candidateSelfUpdateSchema, raw);
+  // A vendor manages its own team's profiles; it cannot move a member to another vendor.
+  else if (ownTeam(actor, existing)) input = parse(candidateUpdateSchema.omit({ vendorId: true }), raw);
   else throw Forbidden();
 
   const { languageIds, ...data } = input as { languageIds?: string[] } & Prisma.CandidateUncheckedUpdateInput;
@@ -214,12 +220,18 @@ const STATUS_ACTIONS: Record<string, { from: CandidateStatus[]; to: CandidateSta
   restrict: { from: ["ACTIVE"], to: "RESTRICTED", user: "RESTRICTED" },
 };
 
+/** What a vendor may do to its own team members (an admin's restriction is not the vendor's to lift). */
+const VENDOR_STATUS_ACTIONS: Record<string, CandidateStatus[]> = { deactivate: ["ACTIVE", "PENDING_APPROVAL"], activate: ["INACTIVE"] };
+
 export async function changeCandidateStatus(actor: Actor, id: string, raw: unknown, meta: RequestMeta = {}) {
-  assertCan(actor, "candidate:approve");
   assertCanWrite(actor);
   const { action, reason } = parse(candidateStatusSchema, raw);
   const rule = STATUS_ACTIONS[action];
   const existing = await prisma.candidate.findFirst({ where: { id, deletedAt: null } });
+  if (!can(actor.role, "candidate:approve")) {
+    if (!existing || !ownTeam(actor, existing)) throw Forbidden();
+    if (!VENDOR_STATUS_ACTIONS[action]?.includes(existing.status)) throw BadRequest(`You can deactivate an active team member or reactivate one you deactivated.`);
+  }
   if (!existing) throw NotFound("Candidate");
   if (!rule.from.includes(existing.status))
     throw BadRequest(`Cannot ${action} a candidate whose status is ${existing.status.replace("_", " ").toLowerCase()}.`);

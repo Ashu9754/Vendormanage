@@ -187,30 +187,27 @@ describe("end-to-end business workflow (database)", () => {
     expect((await line(work["EXT-A1"], "CANDIDATE"))!.amount.toString()).toBe("3750"); // 7.5 × 500
     expect((await line(work["EXT-A1"], "CLIENT"))!.amount.toString()).toBe("6750"); // 7.5 × 900
     expect(await line(work["EXT-A1"], "VENDOR")).toBeNull(); // direct candidate
-    expect((await line(work["EXT-B1"], "CANDIDATE"))!.amount.toString()).toBe("3000"); // 6 × 500
+    expect(await line(work["EXT-B1"], "CANDIDATE")).toBeNull(); // vendor candidate: the vendor pays them, not TSB
     expect((await line(work["EXT-B1"], "VENDOR"))!.amount.toString()).toBe("600"); // 6 × 100
     expect((await line(work["NEW-EN"], "CANDIDATE"))!.amount.toString()).toBe("2000"); // 4 × 500
   });
 
   it("9. payables are generated and approved (maker-checker); partial and full payments settle them", async () => {
     const gen = await generatePayables(fin1, { projectId: project.id });
-    expect(gen.payables).toBe(3);
+    expect(gen.payables).toBe(2); // the direct candidate and the vendor; the vendor's candidate is the vendor's to pay
     const p1 = await prisma.payable.findFirstOrThrow({ where: { candidateId: c1.id } });
-    const p2 = await prisma.payable.findFirstOrThrow({ where: { candidateId: c2.id } });
+    expect(await prisma.payable.count({ where: { candidateId: c2.id } })).toBe(0);
     const pv = await prisma.payable.findFirstOrThrow({ where: { vendorId: vendor.id } });
-    expect([p1.grossAmount, p2.grossAmount, pv.grossAmount].map(String)).toEqual(["5750", "3000", "600"]);
-    for (const p of [p1, p2, pv]) await payableAction(fin2, p.id, { action: "approve" });
+    expect([p1.grossAmount, pv.grossAmount].map(String)).toEqual(["5750", "600"]);
+    for (const p of [p1, pv]) await payableAction(fin2, p.id, { action: "approve" });
 
     await recordPayment(fin1, p1.id, { amount: "3000", paymentDate: today, method: "BANK_TRANSFER", transactionReference: "E2E-UTR-1" });
-    let d = await getPayable(fin1, p1.id);
+    const d = await getPayable(fin1, p1.id);
     expect(d.status).toBe("PARTIALLY_PAID");
     expect([d.paidAmount, d.pendingAmount].map(String)).toEqual(["3000", "2750"]);
     expect(await prisma.notification.count({ where: { userId: candActor.id, type: "payment.completed" } })).toBe(1);
 
-    await recordPayment(fin1, p2.id, { amount: "3000", paymentDate: today, method: "UPI", transactionReference: "E2E-UPI-1" });
     await recordPayment(fin1, pv.id, { amount: "600", paymentDate: today, method: "BANK_TRANSFER", transactionReference: "E2E-UTR-2" });
-    d = await getPayable(fin1, p2.id);
-    expect(d).toMatchObject({ status: "PAID" });
     expect((await getPayable(fin1, pv.id)).status).toBe("PAID");
     // Audit keeps references masked.
     const a = await prisma.auditLog.findFirstOrThrow({ where: { action: "payment.recorded", entityId: p1.id } });
@@ -222,7 +219,7 @@ describe("end-to-end business workflow (database)", () => {
     const finalIdx = cw.columns.indexOf("Final approved");
     expect(cw.totals![finalIdx]).toBe("17.50");
     const payIdx = cw.columns.indexOf("Candidate payout");
-    expect(cw.totals![payIdx]).toBe("8750.00");
+    expect(cw.totals![payIdx]).toBe("5750.00"); // TSB-paid candidate payouts only (3,750 + 2,000)
     // Vendor sees only its own candidate, and no client billing.
     const vw = await buildCatalogReport(vendorActor, "candidate-work", {});
     expect(vw.rows.map((r) => r[0])).toEqual([c2.code]);

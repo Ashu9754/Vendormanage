@@ -117,8 +117,11 @@ export interface NavItem {
   icon: string;
 }
 
-/** Permission-based navigation: only links the role can actually use. */
-export function navFor(role: Role): NavItem[] {
+/**
+ * Permission-based navigation: only links the role can actually use.
+ * `viaVendor`: the candidate is paid by a vendor partner (gets My Earnings).
+ */
+export function navFor(role: Role, opts: { viaVendor?: boolean } = {}): NavItem[] {
   const items: NavItem[] = [{ href: "/dashboard", label: "Dashboard", icon: "dashboard" }];
   if (can(role, "project:read_all") || role === "PROJECT_MANAGER" || role === "VENDOR" || role === "CANDIDATE")
     items.push({ href: "/projects", label: role === "CANDIDATE" ? "My Projects" : "Projects", icon: "projects" });
@@ -128,6 +131,9 @@ export function navFor(role: Role): NavItem[] {
   if (can(role, "mapping:manage")) items.push({ href: "/external-ids", label: "External IDs", icon: "link" });
   if (can(role, "candidate:read_all") || role === "VENDOR")
     items.push({ href: "/candidates", label: role === "VENDOR" ? "My Team" : "Candidates", icon: "candidates" });
+  // The vendor pays its own team; TSB roles have no access to these screens.
+  if (role === "VENDOR") items.push({ href: "/team-payouts", label: "Team Payouts", icon: "finance" });
+  if (role === "CANDIDATE" && opts.viaVendor) items.push({ href: "/earnings", label: "My Earnings", icon: "finance" });
   if (can(role, "vendor:read_all")) items.push({ href: "/vendors", label: "Vendors", icon: "vendors" });
   if (can(role, "finance:view")) items.push({ href: "/finance", label: "Finance", icon: "finance" });
   if (role !== "CANDIDATE") items.push({ href: "/analytics", label: "Reports & Exports", icon: "audit" });

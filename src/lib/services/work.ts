@@ -32,7 +32,10 @@ export function workScope(actor: Actor): Prisma.WorkRecordWhereInput {
 
 function money(actor: Actor) {
   // Client money (billable amount, client amount) is the Super Admin's only.
-  return { candidate: true, vendor: actor.role !== "CANDIDATE", client: can(actor.role, "billing:view") };
+  // `team`: vendors and candidates see the candidate's earning as candidatePayout (TSB-paid) +
+  // teamPayout (vendor-paid; zero on direct work). TSB roles see only TSB's candidatePayout,
+  // which is zero on vendor work — the vendor's team rate is none of TSB's business.
+  return { candidate: true, vendor: actor.role !== "CANDIDATE", client: can(actor.role, "billing:view"), team: actor.role === "VENDOR" || actor.role === "CANDIDATE" };
 }
 
 const listInclude = {
@@ -53,7 +56,7 @@ export function toWorkDTO(w: ListRow, actor: Actor) {
     submittedQty: w.submittedQty.toString(), approvedQty: w.approvedQty.toString(), rejectedQty: w.rejectedQty.toString(),
     reworkQty: w.reworkQty.toString(), finalApprovedQty: w.finalApprovedQty.toString(), eligibleQty: w.eligibleQty.toString(),
     qcRemarks: w.qcRemarks, approvalDate: w.approvalDate,
-    candidatePayout: m.candidate ? w.candidatePayout.toString() : null,
+    candidatePayout: m.team ? w.candidatePayout.add(w.teamPayout).toString() : w.vendorId ? null : w.candidatePayout.toString(),
     vendorPayout: m.vendor ? w.vendorPayout.toString() : null,
     clientBillable: m.client ? w.clientBillable.toString() : null,
     clientAmount: m.client ? w.clientAmount?.toString() ?? null : null,
@@ -111,20 +114,20 @@ export async function listWork(actor: Actor, raw: unknown) {
   return paged(rows.map((r) => toWorkDTO(r, actor)), total, f.page, f.pageSize);
 }
 
-const SUM = { submittedQty: true, approvedQty: true, rejectedQty: true, reworkQty: true, finalApprovedQty: true, eligibleQty: true, candidatePayout: true, vendorPayout: true, clientBillable: true } as const;
+const SUM = { submittedQty: true, approvedQty: true, rejectedQty: true, reworkQty: true, finalApprovedQty: true, eligibleQty: true, candidatePayout: true, teamPayout: true, vendorPayout: true, clientBillable: true } as const;
 export type SummaryGroup = "project" | "candidate" | "vendor" | "language" | "workType" | "status";
 const GROUP_FIELD: Record<SummaryGroup, "projectId" | "candidateId" | "vendorId" | "languageId" | "workTypeId" | "status"> = {
   project: "projectId", candidate: "candidateId", vendor: "vendorId", language: "languageId", workType: "workTypeId", status: "status",
 };
 
-type Sums = Record<keyof typeof SUM, string | null>;
+type Sums = Record<Exclude<keyof typeof SUM, "teamPayout">, string | null>;
 function sums(s: Partial<Record<keyof typeof SUM, Prisma.Decimal | null>>, actor: Actor): Sums {
   const m = money(actor);
   const v = (k: keyof typeof SUM) => (s[k] ?? D(0)).toString();
   return {
     submittedQty: v("submittedQty"), approvedQty: v("approvedQty"), rejectedQty: v("rejectedQty"), reworkQty: v("reworkQty"),
     finalApprovedQty: v("finalApprovedQty"), eligibleQty: v("eligibleQty"),
-    candidatePayout: m.candidate ? v("candidatePayout") : null, vendorPayout: m.vendor ? v("vendorPayout") : null, clientBillable: m.client ? v("clientBillable") : null,
+    candidatePayout: m.team ? (s.candidatePayout ?? D(0)).add(s.teamPayout ?? D(0)).toString() : v("candidatePayout"), vendorPayout: m.vendor ? v("vendorPayout") : null, clientBillable: m.client ? v("clientBillable") : null,
   };
 }
 
@@ -164,12 +167,19 @@ export async function getWorkRecord(actor: Actor, id: string) {
     internal ? prisma.clientReportRow.findMany({ where: { workRecordId: id }, include: { report: { select: { id: true, code: true, reportType: true, version: true } } }, orderBy: { createdAt: "asc" } }) : Promise.resolve([]),
   ]);
   const seeClient = can(actor.role, "billing:view");
+  const seeTeam = actor.role === "VENDOR" || actor.role === "CANDIDATE";
   const hideMoney = (o: unknown) => {
-    if (seeClient || !o || typeof o !== "object") return o;
-    const { clientAmount: _c, clientBillable: _b, ...rest } = o as Record<string, unknown>;
+    if (!o || typeof o !== "object") return o;
+    if (seeClient) {
+      const { teamPayout: _t, ...rest } = o as Record<string, unknown>;
+      void _t;
+      return rest;
+    }
+    const { clientAmount: _c, clientBillable: _b, teamPayout: _t, ...rest } = o as Record<string, unknown>;
     void _c;
     void _b;
-    return rest;
+    void _t;
+    return seeTeam ? { ...rest, ...(_t !== undefined ? { teamPayout: _t } : {}) } : rest;
   };
   return {
     ...toWorkDTO(w, actor),

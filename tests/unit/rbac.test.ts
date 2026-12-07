@@ -31,6 +31,12 @@ describe("permissions", () => {
     expect(navFor("SUPER_ADMIN").map((i) => i.href)).toEqual(expect.arrayContaining(["/audit", "/settings", "/users"]));
     expect(navFor("FINANCE").map((i) => i.href)).not.toContain("/users");
   });
+  it("gives team payouts to the vendor alone and My Earnings to vendor candidates", () => {
+    expect(navFor("VENDOR").map((i) => i.href)).toContain("/team-payouts");
+    for (const r of ["SUPER_ADMIN", "ADMIN", "FINANCE", "PROJECT_MANAGER", "CANDIDATE"] as const) expect(navFor(r).map((i) => i.href)).not.toContain("/team-payouts");
+    expect(navFor("CANDIDATE", { viaVendor: true }).map((i) => i.href)).toContain("/earnings");
+    expect(navFor("CANDIDATE").map((i) => i.href)).not.toContain("/earnings");
+  });
   it("separates the owner, operations and money", () => {
     // Owner only: deletion, master data, audit log.
     for (const p of ["candidate:delete", "vendor:delete", "project:delete", "reference:manage", "audit:read"] as const) {

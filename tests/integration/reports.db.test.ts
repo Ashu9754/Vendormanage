@@ -252,7 +252,8 @@ describe("client reports, external IDs, work & QC (database)", () => {
     const resumed = await qcAction(admin, w.id, { action: "resume" });
     expect(resumed.status).toBe("REWORK_APPROVED");
     const fa = await qcAction(admin, w.id, { action: "final_approve", quantity: 5 });
-    expect(fa).toMatchObject({ status: "FINAL_APPROVED", finalApprovedQty: "5", eligibleQty: "5", candidatePayout: "50", vendorPayout: "60" });
+    // Vendor work: TSB pays the vendor (5 × 12); what the vendor pays its candidate is hidden from TSB.
+    expect(fa).toMatchObject({ status: "FINAL_APPROVED", finalApprovedQty: "5", eligibleQty: "5", candidatePayout: null, vendorPayout: "60" });
     await expect(qcAction(admin, w.id, { action: "paid" })).rejects.toMatchObject({ status: 403 }); // payments are Finance's
     await expect(qcAction(finance, w.id, { action: "paid" })).rejects.toThrow(/cannot move/);
     await qcAction(finance, w.id, { action: "payment_pending" });

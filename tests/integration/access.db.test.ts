@@ -65,9 +65,10 @@ describe("role-based access control (database)", () => {
     expect((await listVendors(candA, {})).total).toBe(0);
   });
 
-  it("hides bank details from PMs and vendors but shows them to finance and the owner", async () => {
+  it("hides bank details from PMs but shows them to finance, the candidate and the vendor that pays them", async () => {
     expect((await getCandidate(pm, candA.candidateId!)).bank).toBeNull();
-    expect((await getCandidate(vendorA, candA.candidateId!)).bank).toBeNull();
+    // The vendor pays its own team, so it sees its own team member's bank details.
+    expect((await getCandidate(vendorA, candA.candidateId!)).bank?.bankAccountNumber).toBe("123456789012");
     expect((await getCandidate(finance, candA.candidateId!)).bank?.bankAccountNumber).toBe("123456789012");
     expect((await getCandidate(candA, candA.candidateId!)).bank?.bankAccountNumber).toBe("123456789012");
   });
@@ -79,12 +80,15 @@ describe("role-based access control (database)", () => {
   });
 
   it("masks rates by role", async () => {
+    // candA is vendor A's team member: TSB's candidate rate does not apply to them (vendor A sets their pay).
     const asCand = await getProject(candA, projectId);
-    expect(asCand.candidateRate).toBe("100");
+    expect(asCand.candidateRate).toBeNull();
+    expect(asCand.candidateAssignments[0]).toMatchObject({ rateSetByVendor: true, candidateRate: null });
     expect(asCand.vendorRate).toBeNull();
     expect(asCand.clientBillingRate).toBeNull();
     const asVendor = await getProject(vendorA, projectId);
     expect(asVendor.vendorRate).toBe("150");
+    expect(asVendor.candidateRate).toBeNull();
     expect(asVendor.clientBillingRate).toBeNull();
     // The client billing rate (and so the margin) is the Super Admin's only.
     for (const staff of [admin, pm, finance]) expect((await getProject(staff, projectId)).clientBillingRate).toBeNull();

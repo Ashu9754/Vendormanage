@@ -143,6 +143,7 @@ export function AssignCandidate({ projectId, languages, workTypes, platforms, de
               </Field>
             ))}
           </div>
+          <p className="mt-2 text-[11px] text-slate-500">A vendor partner&apos;s team member is paid by their vendor at the vendor&apos;s own rate; the candidate rate does not apply to them.</p>
         </details>
       )}
       {error && <Alert>{error}</Alert>}

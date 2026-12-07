@@ -10,7 +10,7 @@ All endpoints are Next.js route handlers under `/api`. Requests and responses ar
 
 1. **Role permission.** The `PERMISSIONS` matrix in `src/lib/rbac.ts`. A failure returns `403`.
 2. **Row scope.** A Vendor sees only its own team and projects; a Candidate only their own record and assignments; a Project Manager only the projects they manage. A record outside your scope returns `404`, so its existence isn't revealed.
-3. **Field visibility.** Bank details are returned only to Admin, Finance and the record's owner (otherwise `bank: null`). Rates are masked by role: a Candidate sees only `candidateRate`, a Vendor sees `candidateRate` and `vendorRate`, and other staff see both but not `clientBillingRate`. The client billing rate, client billable amounts, client revenue and margin are returned only to the Super Admin (`billing:view`); anyone else gets `null`, a `clientBillingRate` they send is ignored (new projects start at 0), and a client rate in a bulk import row is refused. Hidden values are returned as `null`.
+3. **Field visibility.** Bank details are returned only to Admin, Finance, the record's owner and, for a vendor's team member, that vendor (it pays them); otherwise `bank: null`. Rates are masked by role: a Candidate paid by TSB sees only `candidateRate`; a Vendor sees `vendorRate`; a vendor's candidate sees neither project rate (their pay is the vendor's team rate); other staff see `candidateRate` and `vendorRate` but not `clientBillingRate`. On a vendor team member's assignment `candidateRate` is the vendor's `teamRate` for the vendor and that candidate, and `null` for TSB staff (`rateSetByVendor: true`). The client billing rate, client billable amounts, client revenue and margin are returned only to the Super Admin (`billing:view`); anyone else gets `null`, a `clientBillingRate` they send is ignored (new projects start at 0), and a client rate in a bulk import row is refused. Hidden values are returned as `null`.
 
 Accounts with status `PENDING` or `RESTRICTED` can read but not write. Writes return `403`. `INACTIVE` accounts can't sign in, and their sessions are revoked.
 
@@ -367,6 +367,22 @@ Payable statuses: `PENDING` → `APPROVED` → `PROCESSING` (in an approved batc
 - `GET /api/finance/reports/:type?format=json|csv|xlsx|pdf&projectId=&from=&to=&batchId=` returns one of these reports: `candidate-payouts`, `vendor-payouts`, `project-financials`, `pending-payments`, `payment-history`, `adjustments` or `batch` (the batch statement).
   - Bank accounts and payment references are masked to their last 4 characters.
   - PDFs use a Latin-1 font, so characters from other scripts show as "?" in PDFs only; CSV and XLSX keep them.
+
+## Vendor team payouts (Vendor only)
+
+TSB pays a vendor for its candidates' work (vendor rate × final-approved work, through Finance). It never pays a vendor's candidate directly: on vendor work the candidate payout line is zero and no candidate payable is created. What the vendor pays each team member is the vendor's decision, and **no TSB role, the Super Admin included, can read or change it** (403).
+
+| Method | Path | Who | Body / notes |
+| --- | --- | --- | --- |
+| GET | `/api/team-payouts` | Vendor | Team ledger (earned, paid, pending per member), assignments with `teamRate`, last 100 payments |
+| POST | `/api/team-payouts/rates/:assignmentId` | Vendor | `{ teamRate: number \| null }` — money per final-approved unit on one of its members' assignments. Recalculates that assignment's work (`teamPayout`) |
+| POST | `/api/team-payouts/payments` | Vendor | `{ candidateId, amount > 0, paidOn (YYYY-MM-DD, not future), method?, reference?, note? }` — the member is notified |
+| POST | `/api/team-payouts/payments/:id/void` | Vendor | `{ reason }` — a mistaken entry stays listed but no longer counts as paid |
+| GET | `/api/earnings` | Candidate | A vendor's candidate: their vendor, rates, totals and payments. `{ vendor: null }` for candidates TSB pays directly |
+
+- Earned = Σ `teamPayout` = `teamRate` × eligible (final-approved) quantity on the vendor's work; pending = earned − non-voided payments. A rate change applies to all of that assignment's work.
+- In `/work`, vendors and their candidates see `candidatePayout` = TSB payout + team payout; TSB roles see `null` on vendor work.
+- Vendors also manage their own team: edit a member's profile (not the vendor link), deactivate an active or pending member and reactivate one that is inactive. Restrictions set by TSB are not the vendor's to lift.
 
 ## Phase 5: dashboards, search, notifications, reports, operations
 

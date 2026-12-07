@@ -17,6 +17,7 @@ import {
   vendorAssignSchema,
 } from "../validation/project";
 import { assertCan, assertCanWrite, isAdmin, paged, paginate, type RequestMeta } from "./context";
+import { teamVendorOf } from "./team-payouts";
 import { recalculateProjectPayouts } from "./work";
 import { syncProjectDefaultRates } from "../finance/rates";
 import { buildContext, isUniqueViolation, recordMapping, RowConflict, validateRow, writeAssignment, type RowError } from "./assignment-core";
@@ -93,15 +94,19 @@ export function projectScope(actor: Actor): Prisma.ProjectWhereInput {
   }
 }
 
-/** Field-level rate visibility per role. */
-export function visibleRates(actor: Actor) {
-  if (actor.role === "CANDIDATE") return { candidateRate: true, vendorRate: false, clientBillingRate: false };
-  if (actor.role === "VENDOR") return { candidateRate: true, vendorRate: true, clientBillingRate: false };
+/**
+ * Field-level rate visibility per role. TSB's candidate rate applies only to candidates TSB pays
+ * directly: vendors and vendor candidates (`viaVendor`) never see it, because the vendor sets
+ * its own team rate.
+ */
+export function visibleRates(actor: Actor, viaVendor = false) {
+  if (actor.role === "CANDIDATE") return { candidateRate: !viaVendor, vendorRate: false, clientBillingRate: false };
+  if (actor.role === "VENDOR") return { candidateRate: false, vendorRate: true, clientBillingRate: false };
   return { candidateRate: true, vendorRate: true, clientBillingRate: can(actor.role, "billing:view") };
 }
 
-function baseDTO(p: ListRow, actor: Actor) {
-  const r = visibleRates(actor);
+function baseDTO(p: ListRow, actor: Actor, viaVendor = false) {
+  const r = visibleRates(actor, viaVendor);
   return {
     id: p.id,
     code: p.code,
@@ -125,7 +130,7 @@ function baseDTO(p: ListRow, actor: Actor) {
   };
 }
 
-function detailDTO(p: DetailRow, actor: Actor, page = { total: p.candidateAssignments.length, page: 1, q: "" }) {
+function detailDTO(p: DetailRow, actor: Actor, page = { total: p.candidateAssignments.length, page: 1, q: "" }, viaVendor = false) {
   const internal = !["VENDOR", "CANDIDATE"].includes(actor.role);
   const candidateAssignments = p.candidateAssignments; // already scoped by role in the query
   return {
@@ -133,7 +138,7 @@ function detailDTO(p: DetailRow, actor: Actor, page = { total: p.candidateAssign
     assignmentPage: page.page,
     assignmentPageCount: Math.max(1, Math.ceil(page.total / ASSIGNMENT_PAGE_SIZE)),
     assignmentQuery: page.q,
-    ...baseDTO(p, actor),
+    ...baseDTO(p, actor, viaVendor),
     description: p.description,
     instructions: p.instructions,
     createdBy: internal ? p.createdBy?.name ?? null : null,
@@ -143,6 +148,9 @@ function detailDTO(p: DetailRow, actor: Actor, page = { total: p.candidateAssign
     candidateAssignments: candidateAssignments.map((a) => {
       const r = visibleRates(actor);
       const eff = (o: Prisma.Decimal | null, base: Prisma.Decimal) => (o ?? base).toString();
+      // A vendor's candidate is paid by the vendor at the vendor's own team rate: TSB sees neither.
+      const team = !!a.vendor;
+      const candidateRate = team ? (internal ? null : a.teamRate?.toString() ?? null) : r.candidateRate ? eff(a.candidateRate, p.candidateRate) : null;
       return {
         id: a.id,
         code: a.code,
@@ -157,10 +165,11 @@ function detailDTO(p: DetailRow, actor: Actor, page = { total: p.candidateAssign
         candidate: { id: a.candidate.id, code: a.candidate.code, fullName: a.candidate.fullName, status: a.candidate.status },
         vendor: a.vendor,
         // Effective rates (assignment override, else project rate), masked by role.
-        candidateRate: r.candidateRate ? eff(a.candidateRate, p.candidateRate) : null,
+        candidateRate,
+        rateSetByVendor: team,
         vendorRate: r.vendorRate ? eff(a.vendorRate, p.vendorRate) : null,
         clientBillingRate: r.clientBillingRate ? eff(a.clientBillingRate, p.clientBillingRate) : null,
-        hasRateOverride: internal && (a.candidateRate !== null || a.vendorRate !== null || a.clientBillingRate !== null),
+        hasRateOverride: internal && ((!team && a.candidateRate !== null) || a.vendorRate !== null || a.clientBillingRate !== null),
         importCode: internal ? a.import?.code ?? null : null,
         assignedBy: internal ? a.assignedBy?.name ?? null : null,
         createdAt: a.createdAt,
@@ -199,7 +208,8 @@ export async function listProjects(actor: Actor, rawQuery: unknown) {
     prisma.project.findMany({ where, include: listInclude, orderBy: { createdAt: "desc" }, ...paginate(q.page, q.pageSize) }),
     prisma.project.count({ where }),
   ]);
-  return paged(rows.map((r) => baseDTO(r, actor)), total, q.page, q.pageSize);
+  const viaVendor = actor.role === "CANDIDATE" && !!(await teamVendorOf(actor.candidateId));
+  return paged(rows.map((r) => baseDTO(r, actor, viaVendor)), total, q.page, q.pageSize);
 }
 
 export async function getProject(actor: Actor, id: string, opts: { assignmentPage?: number; assignmentQ?: string } = {}) {
@@ -222,7 +232,8 @@ export async function getProject(actor: Actor, id: string, opts: { assignmentPag
   const p = await prisma.project.findFirst({ where: { AND: [projectScope(actor), { id }] }, include: detailIncludeFor(where, page) });
   if (!p) throw NotFound("Project");
   const total = await prisma.candidateAssignment.count({ where });
-  return detailDTO(p, actor, { total, page, q });
+  const viaVendor = actor.role === "CANDIDATE" && !!(await teamVendorOf(actor.candidateId));
+  return detailDTO(p, actor, { total, page, q }, viaVendor);
 }
 
 async function validateRefs(

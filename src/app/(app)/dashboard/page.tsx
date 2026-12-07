@@ -215,7 +215,7 @@ export default async function DashboardPage() {
     if (!s.vendor) return <EmptyState title="No vendor profile is linked to this account" />;
     return (
       <>
-        <PageHeader title={hello} subtitle={<span className="flex flex-wrap items-center gap-2">{s.vendor.name} · Vendor ID <Code>{s.vendor.code}</Code><StatusBadge status={s.vendor.status} /></span>} actions={<LinkButton href="/candidates/new"><Icon name="plus" />Add team member</LinkButton>} />
+        <PageHeader title={hello} subtitle={<span className="flex flex-wrap items-center gap-2">{s.vendor.name} · Vendor ID <Code>{s.vendor.code}</Code><StatusBadge status={s.vendor.status} /></span>} actions={<div className="flex gap-2"><LinkButton href="/team-payouts" variant="secondary"><Icon name="finance" />Team payouts</LinkButton><LinkButton href="/candidates/new"><Icon name="plus" />Add team member</LinkButton></div>} />
         <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
           <StatCard label="Team members" value={s.teamSize} hint={`${s.team.ACTIVE ?? 0} active · ${s.team.PENDING_APPROVAL ?? 0} pending`} href="/candidates" />
           <StatCard label="Assigned projects" value={s.projects.length} href="/projects" />
@@ -228,13 +228,13 @@ export default async function DashboardPage() {
         <Section title="Candidate-level work">
           <Card padded={false}>
             {s.perCandidate.length === 0 ? <EmptyState title="No work recorded for your team yet" /> : (
-              <Table head={["Candidate", "Records", "Submitted", "Approved", "Rejected", "Rework", "Final approved", "Vendor payout"]}>
-                {s.perCandidate.map((p) => <tr key={p.candidate?.id}><Td>{p.candidate?.fullName}<div className="text-xs text-slate-500">{p.candidate?.code}</div></Td><Td className="tabular">{p.records}</Td><Td className="tabular">{n(p.submitted)}</Td><Td className="tabular">{n(p.approved)}</Td><Td className="tabular">{n(p.rejected)}</Td><Td className="tabular">{n(p.rework)}</Td><Td className="tabular font-medium">{n(p.finalApproved)}</Td><Td className="tabular">{m(p.vendorPayout)}</Td></tr>)}
+              <Table head={["Candidate", "Records", "Submitted", "Approved", "Rejected", "Rework", "Final approved", "Vendor payout", "Team payout"]}>
+                {s.perCandidate.map((p) => <tr key={p.candidate?.id}><Td>{p.candidate?.fullName}<div className="text-xs text-slate-500">{p.candidate?.code}</div></Td><Td className="tabular">{p.records}</Td><Td className="tabular">{n(p.submitted)}</Td><Td className="tabular">{n(p.approved)}</Td><Td className="tabular">{n(p.rejected)}</Td><Td className="tabular">{n(p.rework)}</Td><Td className="tabular font-medium">{n(p.finalApproved)}</Td><Td className="tabular">{m(p.vendorPayout)}</Td><Td className="tabular">{m(p.teamPayout)}</Td></tr>)}
               </Table>
             )}
           </Card>
         </Section>
-        <Section title="Payments"><Payments payables={s.payables} txns={s.txns} /></Section>
+        <Section title="Payments from TSB"><Payments payables={s.payables} txns={s.txns} /></Section>
       </>
     );
   }
@@ -244,11 +244,11 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader title={hello} subtitle={<span className="flex flex-wrap items-center gap-2">Candidate ID <Code>{s.candidate.code}</Code><StatusBadge status={s.candidate.status} />{s.candidate.vendor && <span>· via {s.candidate.vendor.name}</span>}<span>· {s.candidate.languages.join(", ")}</span></span>} actions={<LinkButton href="/profile" variant="secondary">My profile</LinkButton>} />
-      {s.candidate.status === "ACTIVE" && !s.candidate.paymentOnFile && <div className="mb-6"><Alert tone="info" title="Add your payment details">Add a bank account or UPI ID on <Link href="/profile/edit" className="font-medium underline">your profile</Link> so TSB can pay you.</Alert></div>}
+      {s.candidate.status === "ACTIVE" && !s.candidate.paymentOnFile && <div className="mb-6"><Alert tone="info" title="Add your payment details">Add a bank account or UPI ID on <Link href="/profile/edit" className="font-medium underline">your profile</Link> so {s.paidBy ?? "TSB"} can pay you.</Alert></div>}
       <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <StatCard label="Assigned projects" value={new Set(s.assignments.map((a) => a.project.id)).size} hint={`${plural(s.assignments.length, "assignment")}`} />
         <StatCard label="Final approved (qty)" value={n(s.work.finalApproved)} href="/work?status=FINAL_APPROVED" />
-        <StatCard label="Total earned" value={m(s.money.earned)} hint="from final-approved work" />
+        <StatCard label="Total earned" value={m(s.money.earned)} hint={s.paidBy ? `paid by ${s.paidBy}` : "from final-approved work"} href={s.paidBy ? "/earnings" : undefined} />
         <StatCard label="Amount paid" value={m(s.money.paid)} />
         <StatCard label="Pending amount" value={m(s.money.pending)} />
         <StatCard label="Rework pending" value={s.work.reworkPending} href="/work?status=REWORK_REQUIRED" tone={s.work.reworkPending ? "warning" : "default"} />
@@ -263,7 +263,15 @@ export default async function DashboardPage() {
         </Card>
       </Section>
       <Section title="My work"><WorkTiles w={s.work} /></Section>
-      <Section title="Earnings & payments"><Payments payables={s.payables} txns={s.txns} /></Section>
+      {s.paidBy ? (
+        <Section title="Earnings & payments">
+          <Card>
+            <p className="text-sm text-slate-600">{s.paidBy} pays you for your work and sets your rate. See your rate, earnings and every payment they recorded on <Link href="/earnings" className="font-medium text-coral hover:underline">My Earnings</Link>.</p>
+          </Card>
+        </Section>
+      ) : (
+        <Section title="Earnings & payments"><Payments payables={s.payables} txns={s.txns} /></Section>
+      )}
     </>
   );
 }

@@ -22,7 +22,8 @@ describe("finance: rates, payouts, payments, adjustments, batches (database)", (
   let project: { id: string; code: string };
   let c1: { id: string }, c2: { id: string };
   let vendor: { id: string };
-  let a1hi: { id: string }, a1bn: { id: string }, a2hi: { id: string };
+  let a1hi: { id: string }, a1bn: { id: string }, a2hi: { id: string }, avhi: { id: string };
+  let cv: { id: string };
   let p1 = "";
 
   /** Creates an approved work record and final-approves it through the real QC action (which runs the payout engine). */
@@ -58,14 +59,17 @@ describe("finance: rates, payouts, payments, adjustments, batches (database)", (
     vendor = { id: v.vendor.id };
     await assignVendor(admin, project.id, { vendorId: vendor.id });
     const x = await createCandidate(admin, candidateInput(refs.hi.id));
-    const y = await createCandidate(admin, candidateInput(refs.hi.id, { vendorId: vendor.id }));
+    const y = await createCandidate(admin, candidateInput(refs.hi.id));
+    const z = await createCandidate(admin, candidateInput(refs.hi.id, { vendorId: vendor.id }));
     c1 = { id: x.candidate.id };
     c2 = { id: y.candidate.id };
+    cv = { id: z.candidate.id };
     candActor = await actorFor((await prisma.candidate.findUniqueOrThrow({ where: { id: c1.id } })).userId!);
     const asg = (candidateId: string, languageId: string, ext: string) => assignCandidate(admin, project.id, { candidateId, languageId, workTypeId: refs.wt.id, externalCandidateId: ext });
     a1hi = await asg(c1.id, refs.hi.id, "HIN-1");
     a1bn = await asg(c1.id, bn.id, "BEN-1");
     a2hi = await asg(c2.id, refs.hi.id, "HIN-2");
+    avhi = await asg(cv.id, refs.hi.id, "HIN-V");
     // Language-specific candidate rates (the brief's example).
     await createRate(fin1, { recipientType: "CANDIDATE", unit: "PER_APPROVED_HOUR", amount: "600", projectId: project.id, languageId: refs.hi.id, effectiveFrom: "2027-01-01" });
     await createRate(fin1, { recipientType: "CANDIDATE", unit: "PER_APPROVED_HOUR", amount: "650", projectId: project.id, languageId: bn.id, effectiveFrom: "2027-01-01" });
@@ -96,11 +100,16 @@ describe("finance: rates, payouts, payments, adjustments, batches (database)", (
     p1 = p.id;
   });
 
-  it("keeps candidate and vendor payouts in separate financial records", async () => {
+  it("keeps candidate and vendor payouts in separate financial records; TSB pays a vendor's candidate through the vendor only", async () => {
     const w = await finalWork(a2hi.id, "2027-01-06", "5");
     expect((await line(w.id, "CANDIDATE")).amount.toString()).toBe("3000"); // Hindi language rate
-    expect((await line(w.id, "VENDOR")).amount.toString()).toBe("500"); // project default vendor rate 100
+    expect(await prisma.payoutLine.count({ where: { workRecordId: w.id, recipientType: "VENDOR" } })).toBe(0); // direct candidate
+    const vw = await finalWork(avhi.id, "2027-01-06", "5");
+    expect((await line(vw.id, "VENDOR")).amount.toString()).toBe("500"); // project default vendor rate 100
+    // TSB owes the vendor's candidate nothing: the vendor sets and pays their rate.
+    expect(await prisma.payoutLine.count({ where: { workRecordId: vw.id, recipientType: "CANDIDATE", status: { in: ["CALCULATED", "INCLUDED"] } } })).toBe(0);
     await generatePayables(fin1, { projectId: project.id });
+    expect(await prisma.payable.count({ where: { candidateId: cv.id } })).toBe(0);
     const cand = await prisma.payable.findFirstOrThrow({ where: { candidateId: c2.id } });
     const vend = await prisma.payable.findFirstOrThrow({ where: { vendorId: vendor.id } });
     expect(cand.id).not.toBe(vend.id);
@@ -200,16 +209,18 @@ describe("finance: rates, payouts, payments, adjustments, batches (database)", (
 
   it("recalculates when final approval changes: unpaid totals update with history; paid amounts are never rewritten", async () => {
     // Vendor payable is still PENDING → updated in place (with a revision and the old line kept).
-    const w = await prisma.workRecord.findFirstOrThrow({ where: { assignmentId: a2hi.id } });
+    const vw = await prisma.workRecord.findFirstOrThrow({ where: { assignmentId: avhi.id } });
     const vend = await prisma.payable.findFirstOrThrow({ where: { vendorId: vendor.id } });
-    await qcAction(admin, w.id, { action: "adjust", finalApprovedQty: 4, remarks: "Client re-measured audio" });
+    await qcAction(admin, vw.id, { action: "adjust", finalApprovedQty: 4, remarks: "Client re-measured audio" });
     const vAfter = await prisma.payable.findUniqueOrThrow({ where: { id: vend.id } });
     expect(vAfter.grossAmount.toString()).toBe("400");
-    const vLines = await prisma.payoutLine.findMany({ where: { workRecordId: w.id, recipientType: "VENDOR" }, orderBy: { version: "asc" } });
+    const vLines = await prisma.payoutLine.findMany({ where: { workRecordId: vw.id, recipientType: "VENDOR" }, orderBy: { version: "asc" } });
     expect(vLines.map((l) => [l.version, l.status, l.amount.toString()])).toEqual([[1, "SUPERSEDED", "500"], [2, "INCLUDED", "400"]]);
     expect(await prisma.payableRevision.count({ where: { payableId: vend.id, reason: { contains: "Recalculated" } } })).toBe(1);
 
     // Candidate payable already has payments → untouched; a RECALCULATION adjustment is raised instead.
+    const w = await prisma.workRecord.findFirstOrThrow({ where: { assignmentId: a2hi.id } });
+    await qcAction(admin, w.id, { action: "adjust", finalApprovedQty: 4, remarks: "Client re-measured audio" });
     const cand = await prisma.payable.findFirstOrThrow({ where: { candidateId: c2.id } });
     expect(cand.grossAmount.toString()).toBe("3000");
     const adj = await prisma.adjustment.findFirstOrThrow({ where: { workRecordId: w.id, type: "RECALCULATION", candidateId: c2.id } });

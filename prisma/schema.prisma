@@ -69,6 +69,7 @@ model User {
   notificationPreferences NotificationPreference[]
   rateCards               RateCard[]                 @relation("RateCreator")
   payablesCreated         Payable[]                  @relation("PayableCreator")
+  teamPaymentsRecorded    TeamPayment[]              @relation("TeamPaymentCreator")
   payablesApproved        Payable[]                  @relation("PayableApprover")
   paymentsRecorded        PaymentTransaction[]       @relation("PaymentRecorder")
   adjustmentsCreated      Adjustment[]               @relation("AdjustmentCreator")
@@ -192,6 +193,7 @@ model Platform {
 
 model Candidate {
   payables        Payable[]
+  teamPayments    TeamPayment[]
   adjustments     Adjustment[]
   workRecords     WorkRecord[]
   id              String          @id @default(cuid())
@@ -275,6 +277,7 @@ model Vendor {
   approvedBy           User?                 @relation("VendorApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
   candidates           Candidate[]
   assignments          VendorAssignment[]
+  teamPayments         TeamPayment[]
   candidateAssignments CandidateAssignment[]
 
   @@index([status])
@@ -394,6 +397,10 @@ model CandidateAssignment {
   candidateRate       Decimal?                   @db.Decimal(12, 2)
   vendorRate          Decimal?                   @db.Decimal(12, 2)
   clientBillingRate   Decimal?                   @db.Decimal(12, 2)
+  // Vendor candidates only: what the VENDOR pays its candidate per approved unit. Set by the
+  // vendor alone; TSB never sees or changes it (TSB pays the vendor, the vendor pays its team).
+  teamRate            Decimal?                   @db.Decimal(12, 2)
+  teamRateUpdatedAt   DateTime?
   importId            String? // set when created/updated by a bulk import
   assignedById        String?
   createdAt           DateTime                   @default(now())
@@ -868,6 +875,7 @@ model WorkRecord {
   candidatePayout    Decimal      @default(0) @db.Decimal(14, 2)
   vendorPayout       Decimal      @default(0) @db.Decimal(14, 2)
   clientBillable     Decimal      @default(0) @db.Decimal(14, 2)
+  teamPayout         Decimal      @default(0) @db.Decimal(14, 2) // vendor → its candidate (teamRate × eligible qty); vendor work only
   payoutCalculatedAt DateTime?
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
@@ -1257,4 +1265,31 @@ model PaymentBatchItem {
 
   @@index([batchId])
   @@index([payableId])
+}
+
+// ───────────────────────────── Vendor team payouts ─────────────────────────────
+
+/// A payment a VENDOR made to one of its own candidates. Recorded by the vendor; TSB has no
+/// access. A mistaken entry is voided (kept for history), never deleted.
+model TeamPayment {
+  id          String    @id @default(cuid())
+  vendorId    String
+  candidateId String
+  amount      Decimal   @db.Decimal(14, 2)
+  currency    String    @default("INR") @db.Char(3)
+  paidOn      DateTime  @db.Date
+  method      String? // UPI, bank transfer, cash …
+  reference   String? // UTR / transaction reference
+  note        String?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  voidedAt    DateTime?
+  voidReason  String?
+
+  vendor    Vendor    @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Restrict)
+  createdBy User?     @relation("TeamPaymentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([vendorId, paidOn])
+  @@index([candidateId])
 }
