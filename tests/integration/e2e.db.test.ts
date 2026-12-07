@@ -254,11 +254,11 @@ describe("end-to-end business workflow (database)", () => {
   it("11. independent verification: every stored payout and payable matches a full recalculation", async () => {
     const v = await verifyFinance(prisma, { projectIds: [project.id] });
     expect(v.issues).toEqual([]);
-    expect(v).toMatchObject({ ok: true, workChecked: 3, payablesChecked: 3 });
+    expect(v).toMatchObject({ ok: true, workChecked: 3, payablesChecked: 2 }); // no candidate payable for the vendor's candidate
     const tx = await prisma.paymentTransaction.aggregate({ where: { payable: { projectId: project.id } }, _sum: { amount: true } });
     const paid = await prisma.payable.aggregate({ where: { projectId: project.id }, _sum: { paidAmount: true, pendingAmount: true } });
-    expect(tx._sum.amount!.toString()).toBe("6600");
-    expect(paid._sum.paidAmount!.toString()).toBe("6600");
+    expect(tx._sum.amount!.toString()).toBe("3600"); // 3,000 to the direct candidate + 600 to the vendor
+    expect(paid._sum.paidAmount!.toString()).toBe("3600");
     expect(paid._sum.pendingAmount!.toString()).toBe("2750");
     // History is append-only.
     await expect(prisma.paymentTransaction.deleteMany({ where: { payable: { projectId: project.id } } })).rejects.toThrow(/append-only/);
