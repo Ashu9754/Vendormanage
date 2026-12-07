@@ -17,7 +17,7 @@ export default async function NewProjectPage() {
     <>
       <PageHeader title="New project" back={{ href: "/projects", label: "Projects" }} />
       <Card>
-        <ProjectForm mode="create" {...opts} initial={{ managerIds: isPm ? [actor.id] : [] }} lockedManagerId={isPm ? actor.id : undefined} />
+        <ProjectForm mode="create" {...opts} initial={{ managerIds: isPm ? [actor.id] : [] }} lockedManagerId={isPm ? actor.id : undefined} showBilling={can(actor.role, "billing:view")} />
       </Card>
     </>
   );

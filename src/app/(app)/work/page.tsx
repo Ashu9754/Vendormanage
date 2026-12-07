@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/ui/feedback";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { Card, Code, PageHeader } from "@/components/ui/layout";
 import { Pagination, Table, Td } from "@/components/ui/table";
+import { can } from "@/lib/rbac";
 import { requirePageActor } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { fmtDate, fmtMoney, humanize } from "@/lib/format";
@@ -30,6 +31,7 @@ export default async function WorkPage({ searchParams }: PageProps<"/work">) {
   const actor = await requirePageActor();
   const params = await flatParams(searchParams);
   const internal = !["VENDOR", "CANDIDATE"].includes(actor.role);
+  const billing = can(actor.role, "billing:view"); // client billable amounts: Super Admin only
   const groups = GROUPS.filter((g) => (g.internalOnly ? internal : true) && !(actor.role === "CANDIDATE" && g.key === "candidate"));
   const group = (groups.find((g) => g.key === params.group)?.key ?? "project") as SummaryGroup;
   const [list, summary] = await Promise.all([listWork(actor, params), workSummary(actor, params, group)]);
@@ -82,7 +84,7 @@ export default async function WorkPage({ searchParams }: PageProps<"/work">) {
             ["Rework", n(t.reworkQty)],
             ["Final approved", n(t.finalApprovedQty)],
             ["Eligible payout", t.candidatePayout === null ? "—" : fmtMoney(t.candidatePayout, currency)],
-            [internal ? "Client billable" : actor.role === "VENDOR" ? "Vendor payout" : "Eligible qty", internal ? fmtMoney(t.clientBillable, currency) : actor.role === "VENDOR" ? fmtMoney(t.vendorPayout, currency) : n(t.eligibleQty)],
+            [billing ? "Client billable" : internal || actor.role === "VENDOR" ? "Vendor payout" : "Eligible qty", billing ? fmtMoney(t.clientBillable, currency) : internal || actor.role === "VENDOR" ? fmtMoney(t.vendorPayout, currency) : n(t.eligibleQty)],
           ].map(([label, value]) => (
             <div key={label} className="bg-white px-4 py-3">
               <div className="text-xs font-medium text-slate-500">{label}</div>
@@ -102,7 +104,7 @@ export default async function WorkPage({ searchParams }: PageProps<"/work">) {
         {summary.rows.length === 0 ? (
           <EmptyState title="No work recorded for these filters" description="Work records are created when client reports are imported." />
         ) : (
-          <Table head={[humanize(group), "Records", "Submitted", "Approved", "Rejected", "Rework", "Final approved", "Candidate payout", ...(internal || actor.role === "VENDOR" ? ["Vendor payout"] : []), ...(internal ? ["Client billable"] : [])]}>
+          <Table head={[humanize(group), "Records", "Submitted", "Approved", "Rejected", "Rework", "Final approved", "Candidate payout", ...(internal || actor.role === "VENDOR" ? ["Vendor payout"] : []), ...(billing ? ["Client billable"] : [])]}>
             {summary.rows.map((r) => (
               <tr key={r.key ?? "none"} className="hover:bg-slate-50/70">
                 <Td>{r.key && FILTER_KEY[group] ? <Link href={qs({ [FILTER_KEY[group]!]: r.key, group: group === "candidate" ? "project" : group })} className="font-medium text-slate-900 hover:text-brand-700">{group === "status" ? humanize(r.label) : r.label}</Link> : r.label}</Td>
@@ -114,7 +116,7 @@ export default async function WorkPage({ searchParams }: PageProps<"/work">) {
                 <Td className="tabular font-medium">{n(r.finalApprovedQty)}</Td>
                 <Td className="tabular">{fmtMoney(r.candidatePayout, currency)}</Td>
                 {(internal || actor.role === "VENDOR") && <Td className="tabular">{fmtMoney(r.vendorPayout, currency)}</Td>}
-                {internal && <Td className="tabular">{fmtMoney(r.clientBillable, currency)}</Td>}
+                {billing && <Td className="tabular">{fmtMoney(r.clientBillable, currency)}</Td>}
               </tr>
             ))}
           </Table>

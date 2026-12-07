@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "Finance" };
 export default async function FinanceDashboardPage() {
   const actor = await requirePageActor();
   const d = await financeDashboard(actor);
+  const billing = d.projects.some((p) => p.clientBillable !== null);
   const m = (v: string) => fmtMoney(v);
   return (
     <>
@@ -33,18 +34,19 @@ export default async function FinanceDashboardPage() {
         <StatCard label="Payment batches" value={d.batches.reduce((a, b) => a + b.count, 0)} hint={d.batches.map((b) => `${b.count} ${b.status.toLowerCase()}`).join(" · ") || "none yet"} href="/finance/batches" />
         <StatCard label="Adjustments pending approval" value={d.pendingAdjustments} href="/finance/adjustments?status=PENDING_APPROVAL" tone={d.pendingAdjustments ? "warning" : "default"} />
       </div>
+      {/* Client billing and margin come back as null for everyone but the Super Admin. */}
       <Card className="mt-6" title="Project-wise financial summary" padded={false} actions={<Link href="/finance/reports?type=project-financials" className="text-xs font-medium text-brand-600">Full report</Link>}>
         {d.projects.length === 0 ? <EmptyState title="No financial activity yet" /> : (
-          <Table head={["Project", "Client billable", "Candidate payable", "Vendor payable", "Paid", "Pending", "Margin"]}>
+          <Table head={["Project", ...(billing ? ["Client billable"] : []), "Candidate payable", "Vendor payable", "Paid", "Pending", ...(billing ? ["Margin"] : [])]}>
             {d.projects.map((p) => (
               <tr key={p.id}>
                 <Td><Link href={`/finance/payments?projectId=${p.id}`} className="font-medium text-slate-900 hover:text-brand-700">{p.code}</Link><div className="text-xs text-slate-500">{p.name}</div></Td>
-                <Td className="tabular">{m(p.clientBillable)}</Td>
+                {p.clientBillable !== null && <Td className="tabular">{m(p.clientBillable)}</Td>}
                 <Td className="tabular">{m(p.candidatePayable)}</Td>
                 <Td className="tabular">{m(p.vendorPayable)}</Td>
                 <Td className="tabular text-emerald-700">{m(p.paid)}</Td>
                 <Td className="tabular">{m(p.pending)}</Td>
-                <Td className={`tabular font-medium ${Number(p.margin) < 0 ? "text-red-600" : "text-emerald-700"}`}>{m(p.margin)}</Td>
+                {p.margin !== null && <Td className={`tabular font-medium ${Number(p.margin) < 0 ? "text-red-600" : "text-emerald-700"}`}>{m(p.margin)}</Td>}
               </tr>
             ))}
           </Table>

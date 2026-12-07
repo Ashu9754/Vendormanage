@@ -98,7 +98,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                 {p.assignmentQuery && <Link href={`/projects/${p.id}`} className="inline-flex h-9 items-center px-2 text-xs text-slate-500 hover:text-slate-800">Clear</Link>}
               </form>
             )}
-            {p.canManageAssignments && <AssignCandidate projectId={p.id} languages={p.languages} workTypes={p.workTypes} platforms={platforms} defaultPlatformId={projectPlatformId} showRates={!!p.clientBillingRate} />}
+            {p.canManageAssignments && <AssignCandidate projectId={p.id} languages={p.languages} workTypes={p.workTypes} platforms={platforms} defaultPlatformId={projectPlatformId} showRates={p.vendorRate !== null} showClientRate={p.clientBillingRate !== null} />}
             {p.candidateAssignments.length === 0 ? (
               <EmptyState title="No candidates assigned" description={p.canManageAssignments ? "Candidates from a vendor partner can be assigned once that vendor is on the project." : undefined} />
             ) : (

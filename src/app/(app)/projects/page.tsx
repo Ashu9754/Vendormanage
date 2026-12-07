@@ -26,8 +26,10 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
   const internal = !["VENDOR", "CANDIDATE"].includes(actor.role);
   const clients = internal ? await prisma.client.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }) : [];
   const canCreate = can(actor.role, "project:create") && actor.status === "ACTIVE";
-  const rateLabel = actor.role === "CANDIDATE" ? "Your rate" : actor.role === "VENDOR" ? "Vendor rate" : "Billing rate";
-  const rate = (p: (typeof data.items)[number]) => (actor.role === "CANDIDATE" ? p.candidateRate : actor.role === "VENDOR" ? p.vendorRate : p.clientBillingRate);
+  // The client billing rate is the Super Admin's only; other staff see the vendor rate here.
+  const billing = can(actor.role, "billing:view");
+  const rateLabel = actor.role === "CANDIDATE" ? "Your rate" : billing ? "Billing rate" : "Vendor rate";
+  const rate = (p: (typeof data.items)[number]) => (actor.role === "CANDIDATE" ? p.candidateRate : billing ? p.clientBillingRate : p.vendorRate);
 
   return (
     <>

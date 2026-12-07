@@ -338,6 +338,10 @@ export function validateRow(
     if (r === "invalid") errors.push({ field: f, message: `${f.replace(/([A-Z])/g, " $1").toLowerCase()} "${str(row[f])}" must be a non-negative number` });
     rates[f] = r === "invalid" ? null : r;
   }
+  if (rates.clientBillingRate !== null && !can(actor.role, "billing:view")) {
+    errors.push({ field: "clientBillingRate", message: "Only the Super Admin can set a client billing rate. Leave this column empty." });
+    rates.clientBillingRate = null;
+  }
 
   if (errors.length || !project || !cand || !language || !workType) return { ok: false, errors };
   return {

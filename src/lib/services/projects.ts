@@ -97,7 +97,7 @@ export function projectScope(actor: Actor): Prisma.ProjectWhereInput {
 export function visibleRates(actor: Actor) {
   if (actor.role === "CANDIDATE") return { candidateRate: true, vendorRate: false, clientBillingRate: false };
   if (actor.role === "VENDOR") return { candidateRate: true, vendorRate: true, clientBillingRate: false };
-  return { candidateRate: true, vendorRate: true, clientBillingRate: true };
+  return { candidateRate: true, vendorRate: true, clientBillingRate: can(actor.role, "billing:view") };
 }
 
 function baseDTO(p: ListRow, actor: Actor) {
@@ -254,6 +254,8 @@ export async function createProject(actor: Actor, raw: unknown, meta: RequestMet
     const ids = Array.isArray((raw as { managerIds?: unknown }).managerIds) ? (raw as { managerIds: string[] }).managerIds : [];
     raw = { ...raw, managerIds: ids.includes(actor.id) ? ids : [actor.id, ...ids] };
   }
+  // Only the Super Admin sees or sets the client billing rate; anyone else's new project starts at 0 until they do.
+  if (!can(actor.role, "billing:view") && raw && typeof raw === "object") raw = { ...raw, clientBillingRate: "0" };
   const input = parse(projectCreateSchema, raw);
   await validateRefs(prisma, input);
   const { languageIds, workTypeIds, managerIds, ...data } = input;
@@ -299,6 +301,11 @@ async function loadEditable(actor: Actor, id: string) {
 export async function updateProject(actor: Actor, id: string, raw: unknown, meta: RequestMeta = {}) {
   const existing = await loadEditable(actor, id);
   if (existing.status === "ARCHIVED") throw BadRequest("Archived projects cannot be edited.");
+  if (!can(actor.role, "billing:view") && raw && typeof raw === "object") {
+    const { clientBillingRate: _ignored, ...rest } = raw as Record<string, unknown>; // only the Super Admin changes it
+    void _ignored;
+    raw = rest;
+  }
   const input = parse(projectUpdateSchema, raw);
   const start = input.startDate !== undefined ? input.startDate : existing.startDate;
   const end = input.endDate !== undefined ? input.endDate : existing.endDate;

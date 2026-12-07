@@ -72,7 +72,7 @@ type Opt = { id: string; name: string };
  * external platform ID and optional rate overrides. A candidate can receive
  * several assignments on the same project (e.g. Hindi and Bengali).
  */
-export function AssignCandidate({ projectId, languages, workTypes, platforms, defaultPlatformId, showRates }: { projectId: string; languages: Opt[]; workTypes: Opt[]; platforms: Opt[]; defaultPlatformId: string | null; showRates: boolean }) {
+export function AssignCandidate({ projectId, languages, workTypes, platforms, defaultPlatformId, showRates, showClientRate = false }: { projectId: string; languages: Opt[]; workTypes: Opt[]; platforms: Opt[]; defaultPlatformId: string | null; showRates: boolean; showClientRate?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState<Parameters<Parameters<typeof CandidatePicker>[0]["onChange"]>[0]>(null);
@@ -136,8 +136,8 @@ export function AssignCandidate({ projectId, languages, workTypes, platforms, de
       {showRates && (
         <details className="rounded-md bg-white p-3 ring-1 ring-slate-200">
           <summary className="cursor-pointer text-xs font-medium text-slate-600">Rate overrides (optional — leave blank to use the project rates)</summary>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            {(["candidateRate", "vendorRate", "clientBillingRate"] as const).map((k) => (
+          <div className={`mt-3 grid gap-3 ${showClientRate ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+            {(showClientRate ? (["candidateRate", "vendorRate", "clientBillingRate"] as const) : (["candidateRate", "vendorRate"] as const)).map((k) => (
               <Field key={k} label={k === "candidateRate" ? "Candidate rate" : k === "vendorRate" ? "Vendor rate" : "Client billing rate"} error={fe[k]}>
                 <Input type="number" min={0} step="0.01" value={v[k]} onChange={(e) => set(k, e.target.value)} invalid={!!fe[k]} />
               </Field>

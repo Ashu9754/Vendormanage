@@ -31,8 +31,8 @@ export function workScope(actor: Actor): Prisma.WorkRecordWhereInput {
 }
 
 function money(actor: Actor) {
-  const internal = !["VENDOR", "CANDIDATE"].includes(actor.role);
-  return { candidate: true, vendor: actor.role !== "CANDIDATE", client: internal };
+  // Client money (billable amount, client amount) is the Super Admin's only.
+  return { candidate: true, vendor: actor.role !== "CANDIDATE", client: can(actor.role, "billing:view") };
 }
 
 const listInclude = {
@@ -163,10 +163,12 @@ export async function getWorkRecord(actor: Actor, id: string) {
     prisma.workRecordRevision.findMany({ where: { workRecordId: id }, include: { actor: { select: { name: true } }, report: { select: { id: true, code: true, reportType: true, version: true } } }, orderBy: { createdAt: "asc" } }),
     internal ? prisma.clientReportRow.findMany({ where: { workRecordId: id }, include: { report: { select: { id: true, code: true, reportType: true, version: true } } }, orderBy: { createdAt: "asc" } }) : Promise.resolve([]),
   ]);
+  const seeClient = can(actor.role, "billing:view");
   const hideMoney = (o: unknown) => {
-    if (internal || !o || typeof o !== "object") return o;
-    const { clientAmount: _c, ...rest } = o as Record<string, unknown>;
+    if (seeClient || !o || typeof o !== "object") return o;
+    const { clientAmount: _c, clientBillable: _b, ...rest } = o as Record<string, unknown>;
     void _c;
+    void _b;
     return rest;
   };
   return {
@@ -295,7 +297,10 @@ export async function qcAction(actor: Actor, id: string, raw: unknown) {
     case "adjust":
       if (input.finalApprovedQty === undefined && input.clientAmount === undefined) throw BadRequest("An adjustment must change the final approved quantity or the client amount.");
       if (input.finalApprovedQty !== undefined) data.finalApprovedQty = input.finalApprovedQty;
-      if (input.clientAmount !== undefined) data.clientAmount = input.clientAmount;
+      if (input.clientAmount !== undefined) {
+        if (!can(actor.role, "billing:view")) throw Forbidden("Only the Super Admin can change the client amount.");
+        data.clientAmount = input.clientAmount;
+      }
       break;
   }
   if (input.remarks) data.qcRemarks = input.remarks;

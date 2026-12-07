@@ -44,6 +44,9 @@ describe("permissions", () => {
       expect(can("ADMIN", p)).toBe(false);
     }
     expect(can("ADMIN", "finance:view")).toBe(true);
+    // Client billing rate and margin: the Super Admin only.
+    expect(can("SUPER_ADMIN", "billing:view")).toBe(true);
+    for (const r of ["ADMIN", "PROJECT_MANAGER", "FINANCE", "VENDOR", "CANDIDATE"] as const) expect(can(r, "billing:view")).toBe(false);
     // Operations stay with Admins.
     for (const p of ["candidate:approve", "vendor:approve", "project:update_all", "assignment:manage_all", "qc:manage", "user:manage"] as const) {
       expect(can("ADMIN", p)).toBe(true);

@@ -47,7 +47,8 @@ describe("finance: rates, payouts, payments, adjustments, batches (database)", (
     fin1 = await makeUser("FINANCE");
     fin2 = await makeUser("FINANCE");
     pm = await makeUser("PROJECT_MANAGER");
-    const p = await createProject(admin, {
+    // Only the Super Admin sets client billing rates, so the owner creates the project.
+    const p = await createProject(await makeUser("SUPER_ADMIN"), {
       name: "Payout project", clientId: refs.client.id, platformId: refs.platform.id, category: "Speech",
       languageIds: [refs.hi.id, bn.id, refs.en.id], workTypeIds: [refs.wt.id], managerIds: [admin.id],
       candidateRate: 500, vendorRate: 100, clientBillingRate: 900, status: "ACTIVE",

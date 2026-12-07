@@ -82,7 +82,8 @@ describe("end-to-end business workflow (database)", () => {
   });
 
   it("3. project is created with a manager and rates; the manager is notified", async () => {
-    const p = await createProject(admin, {
+    // Only the Super Admin sets client billing rates, so the owner creates the project.
+    const p = await createProject(await makeUser("SUPER_ADMIN"), {
       name: "E2E Speech", clientId: refs.client.id, platformId: refs.platform.id, category: "Speech",
       languageIds: [refs.hi.id, refs.en.id], workTypeIds: [refs.wt.id], managerIds: [pm.id],
       candidateRate: 500, vendorRate: 100, clientBillingRate: 900, status: "ACTIVE",

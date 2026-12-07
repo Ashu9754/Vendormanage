@@ -715,7 +715,9 @@ export async function financeDashboard(actor: Actor) {
       const c = g("CANDIDATE"), v = g("VENDOR");
       const billable = clientLines.find((x) => x.projectId === p.id)?._sum.amount ?? ZERO;
       const cost = (c?.finalPayable ?? ZERO).add(v?.finalPayable ?? ZERO);
-      return { ...p, candidatePayable: s(c?.finalPayable), vendorPayable: s(v?.finalPayable), paid: s((c?.paidAmount ?? ZERO).add(v?.paidAmount ?? ZERO)), pending: s((c?.pendingAmount ?? ZERO).add(v?.pendingAmount ?? ZERO)), clientBillable: s(billable), margin: s(billable.sub(cost)) };
+      const row = { ...p, candidatePayable: s(c?.finalPayable), vendorPayable: s(v?.finalPayable), paid: s((c?.paidAmount ?? ZERO).add(v?.paidAmount ?? ZERO)), pending: s((c?.pendingAmount ?? ZERO).add(v?.pendingAmount ?? ZERO)), clientBillable: s(billable), margin: s(billable.sub(cost)) };
+      // Client billing and margin are the Super Admin's only.
+      return can(actor.role, "billing:view") ? row : { ...row, clientBillable: null, margin: null };
     }),
   };
 }

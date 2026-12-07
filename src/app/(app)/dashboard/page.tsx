@@ -60,12 +60,14 @@ function Payments({ payables, txns }: { payables: { id: string; code: string; st
   );
 }
 
-function Financials({ rows }: { rows: { id: string; code: string; name: string; currency: string; revenue: string; candidate: string; vendor: string; margin: string }[] }) {
+function Financials({ rows }: { rows: { id: string; code: string; name: string; currency: string; revenue: string | null; candidate: string; vendor: string; margin: string | null }[] }) {
+  // Client revenue and margin come back as null for everyone but the Super Admin.
+  const billing = rows.some((r) => r.revenue !== null);
   return (
     <Card padded={false} title="Project financial summary">
       {rows.length === 0 ? <EmptyState title="No eligible (final-approved) work yet" /> : (
-        <Table head={["Project", "Client revenue", "Candidate payable", "Vendor payable", "Margin"]}>
-          {rows.map((p) => <tr key={p.id}><Td><Link href={`/projects/${p.id}`} className="font-medium hover:text-brand-700">{p.code}</Link><div className="text-xs text-slate-500">{p.name}</div></Td><Td className="tabular">{fmtMoney(p.revenue, p.currency)}</Td><Td className="tabular">{fmtMoney(p.candidate, p.currency)}</Td><Td className="tabular">{fmtMoney(p.vendor, p.currency)}</Td><Td className={`tabular font-medium ${Number(p.margin) < 0 ? "text-red-600" : "text-emerald-700"}`}>{fmtMoney(p.margin, p.currency)}</Td></tr>)}
+        <Table head={["Project", ...(billing ? ["Client revenue"] : []), "Candidate payable", "Vendor payable", ...(billing ? ["Margin"] : [])]}>
+          {rows.map((p) => <tr key={p.id}><Td><Link href={`/projects/${p.id}`} className="font-medium hover:text-brand-700">{p.code}</Link><div className="text-xs text-slate-500">{p.name}</div></Td>{p.revenue !== null && <Td className="tabular">{fmtMoney(p.revenue, p.currency)}</Td>}<Td className="tabular">{fmtMoney(p.candidate, p.currency)}</Td><Td className="tabular">{fmtMoney(p.vendor, p.currency)}</Td>{p.margin !== null && <Td className={`tabular font-medium ${Number(p.margin) < 0 ? "text-red-600" : "text-emerald-700"}`}>{fmtMoney(p.margin, p.currency)}</Td>}</tr>)}
         </Table>
       )}
     </Card>
@@ -118,10 +120,10 @@ export default async function DashboardPage() {
         <Section title="Work & QC" action={<Link href="/work" className="text-xs font-medium text-brand-600">Work & QC</Link>}><WorkTiles w={s.work} /></Section>
         <Section title="Finance" action={<Link href="/finance" className="text-xs font-medium text-brand-600">Finance</Link>}>
           <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            <StatCard label="Client revenue" value={m(s.money.revenue)} hint="final-approved work" />
+            {s.money.revenue !== null && <StatCard label="Client revenue" value={m(s.money.revenue)} hint="final-approved work" />}
             <StatCard label="Candidate payable" value={m(s.money.candidatePayable)} />
             <StatCard label="Vendor payable" value={m(s.money.vendorPayable)} />
-            <StatCard label="TSB margin" value={m(s.money.margin)} tone={Number(s.money.margin) < 0 ? "warning" : "default"} />
+            {s.money.margin !== null && <StatCard label="TSB margin" value={m(s.money.margin)} tone={Number(s.money.margin) < 0 ? "warning" : "default"} />}
             <StatCard label="Paid" value={m(s.money.paid)} href="/finance/reports?type=payment-history" />
             <StatCard label="Pending" value={m(s.money.pending)} href="/finance/reports?type=pending-payments" />
           </div>

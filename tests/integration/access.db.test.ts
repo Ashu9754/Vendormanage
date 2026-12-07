@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import type { Actor } from "@/lib/rbac";
 import { createCandidate, getCandidate, listCandidates, updateCandidate } from "@/lib/services/candidates";
 import { createVendor, getVendor, listVendors } from "@/lib/services/vendors";
-import { assignCandidate, assignVendor, changeProjectStatus, createProject, getProject, listProjects } from "@/lib/services/projects";
+import { assignCandidate, assignVendor, changeProjectStatus, createProject, getProject, listProjects, updateProject } from "@/lib/services/projects";
 import { createUser, updateUser } from "@/lib/services/users";
 import { actorFor, candidateInput, makeUser, resetDb, seedRefs, vendorInput } from "../helpers";
 
@@ -86,7 +86,16 @@ describe("role-based access control (database)", () => {
     const asVendor = await getProject(vendorA, projectId);
     expect(asVendor.vendorRate).toBe("150");
     expect(asVendor.clientBillingRate).toBeNull();
-    expect((await getProject(finance, projectId)).clientBillingRate).toBe("220");
+    // The client billing rate (and so the margin) is the Super Admin's only.
+    for (const staff of [admin, pm, finance]) expect((await getProject(staff, projectId)).clientBillingRate).toBeNull();
+    const owner = await makeUser("SUPER_ADMIN");
+    // The PM created the project: its client rate starts at 0 and a PM cannot change it.
+    expect((await getProject(owner, projectId)).clientBillingRate).toBe("0");
+    await updateProject(pm, projectId, { clientBillingRate: 999 });
+    expect((await getProject(owner, projectId)).clientBillingRate).toBe("0");
+    await updateProject(owner, projectId, { clientBillingRate: 220 });
+    expect((await getProject(owner, projectId)).clientBillingRate).toBe("220");
+    expect((await getProject(admin, projectId)).clientBillingRate).toBeNull();
   });
 
   it("unassigned candidates and vendors cannot see the project", async () => {

@@ -44,7 +44,8 @@ export type Permission =
   | "finance:view"
   | "finance:manage"
   | "finance:approve"
-  | "rates:manage";
+  | "rates:manage"
+  | "billing:view";
 
 const A: Role[] = ["SUPER_ADMIN", "ADMIN"];
 /** Owner-only: deletion, master data, the audit log. */
@@ -84,6 +85,8 @@ export const PERMISSIONS: Record<Permission, Role[]> = {
   "finance:manage": MONEY,
   "finance:approve": MONEY,
   "rates:manage": MONEY,
+  // What TSB bills the client, and therefore TSB's margin: the owner only.
+  "billing:view": OWNER,
 };
 
 export function can(role: Role, permission: Permission): boolean {

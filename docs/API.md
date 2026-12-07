@@ -10,7 +10,7 @@ All endpoints are Next.js route handlers under `/api`. Requests and responses ar
 
 1. **Role permission.** The `PERMISSIONS` matrix in `src/lib/rbac.ts`. A failure returns `403`.
 2. **Row scope.** A Vendor sees only its own team and projects; a Candidate only their own record and assignments; a Project Manager only the projects they manage. A record outside your scope returns `404`, so its existence isn't revealed.
-3. **Field visibility.** Bank details are returned only to Admin, Finance and the record's owner (otherwise `bank: null`). Rates are masked by role: a Candidate sees only `candidateRate`, a Vendor sees `candidateRate` and `vendorRate`. Hidden rates are returned as `null`.
+3. **Field visibility.** Bank details are returned only to Admin, Finance and the record's owner (otherwise `bank: null`). Rates are masked by role: a Candidate sees only `candidateRate`, a Vendor sees `candidateRate` and `vendorRate`, and other staff see both but not `clientBillingRate`. The client billing rate, client billable amounts, client revenue and margin are returned only to the Super Admin (`billing:view`); anyone else gets `null`, a `clientBillingRate` they send is ignored (new projects start at 0), and a client rate in a bulk import row is refused. Hidden values are returned as `null`.
 
 Accounts with status `PENDING` or `RESTRICTED` can read but not write. Writes return `403`. `INACTIVE` accounts can't sign in, and their sessions are revoked.
 

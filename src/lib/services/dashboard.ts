@@ -9,7 +9,7 @@
 import { Prisma, type WorkStatus } from "@prisma/client";
 import { cached } from "../cache";
 import { prisma } from "../db";
-import type { Actor } from "../rbac";
+import { can, type Actor } from "../rbac";
 import { projectScope } from "./projects";
 import { workScope } from "./work";
 
@@ -133,7 +133,10 @@ export async function dashboardStats(actor: Actor) {
             audit: await prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 8, select: { id: true, action: true, entityType: true, createdAt: true, actor: { select: { name: true } } } }),
           }
         : {};
-      return { ...base, kind: "admin" as const, superAdmin: actor.role === "SUPER_ADMIN", ...data, ...extra };
+      // The figures are cached for both admin roles: strip client revenue and margin for anyone but the Super Admin.
+      const billing = can(actor.role, "billing:view");
+      const money = billing ? data.money : { ...data.money, revenue: null, margin: null };
+      return { ...base, kind: "admin" as const, superAdmin: actor.role === "SUPER_ADMIN", ...data, money, ...extra };
     }
     case "PROJECT_MANAGER": {
       const managed = (await prisma.projectManager.findMany({ where: { userId: actor.id }, select: { projectId: true } })).map((m) => m.projectId);
@@ -144,7 +147,8 @@ export async function dashboardStats(actor: Actor) {
         workTotals({ projectId: { in: managed } }),
         projectFinancials(managed),
       ]);
-      return { ...base, kind: "pm" as const, projects: managed.length, projectsByStatus: Object.fromEntries(projectsByStatus.map((p) => [p.status, p._count._all])), candidates: candidates.length, vendors, work, financials };
+      const pmFinancials = financials.map((f) => (can(actor.role, "billing:view") ? f : { ...f, revenue: null, margin: null }));
+      return { ...base, kind: "pm" as const, projects: managed.length, projectsByStatus: Object.fromEntries(projectsByStatus.map((p) => [p.status, p._count._all])), candidates: candidates.length, vendors, work, financials: pmFinancials };
     }
     case "FINANCE": {
       const { financeDashboard } = await import("./finance");

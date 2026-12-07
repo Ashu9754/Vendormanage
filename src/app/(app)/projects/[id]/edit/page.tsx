@@ -29,6 +29,7 @@ export default async function EditProjectPage({ params }: PageProps<"/projects/[
         <ProjectForm
           mode="edit"
           id={id}
+          showBilling={p.clientBillingRate !== null}
           {...opts}
           initial={{
             name: p.name, clientId: p.client.id, platformId: p.platform?.id ?? "", category: p.category,

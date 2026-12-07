@@ -9,7 +9,7 @@ import { z } from "zod";
 import { prisma } from "../db";
 import { BadRequest } from "../errors";
 import { toCsv, toXlsx } from "../imports/files";
-import type { Actor } from "../rbac";
+import { can, type Actor } from "../rbac";
 import { assertFinance } from "../services/finance";
 import { parse } from "../validation/parse";
 
@@ -105,6 +105,11 @@ export async function buildFinanceReport(actor: Actor, type: string, raw: unknow
       }).filter((r) => r.slice(3).some((x) => !D(x).isZero()) || f.projectId);
       const numeric = [false, false, false, true, true, true, true, true, true];
       t = { title: FINANCE_REPORTS["project-financials"], subtitle: "", columns: ["Project", "Name", "Cur.", "Client billable", "Candidate cost", "Vendor cost", "Adjustments", "Gross margin", "Paid out"], numeric, rows, totals: sumCols(rows, numeric) };
+      // Client billable (3) and gross margin (7) are the Super Admin's only.
+      if (!can(actor.role, "billing:view")) {
+        const keep = (_: unknown, i: number) => i !== 3 && i !== 7;
+        t = { ...t, columns: t.columns.filter(keep), numeric: t.numeric.filter(keep), rows: t.rows.map((r) => r.filter(keep)), totals: t.totals?.filter(keep) };
+      }
       break;
     }
     case "pending-payments": {

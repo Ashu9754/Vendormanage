@@ -30,7 +30,7 @@ export const REPORT_CATALOG: Record<string, { title: string; group: string; acce
   "vendor-payouts": { title: "Vendor payouts", group: "Finance", access: "finance", description: "The same per vendor" },
   "pending-payments": { title: "Pending payments", group: "Finance", access: "finance", description: "Unpaid amounts with ageing" },
   "payment-history": { title: "Payment history", group: "Finance", access: "finance", description: "Every recorded transaction (references masked)" },
-  "project-financials": { title: "Project financials", group: "Finance", access: "finance", description: "Client billable vs candidate and vendor cost per project" },
+  "project-financials": { title: "Project financials", group: "Finance", access: "finance", description: "Candidate and vendor cost per project (client billable and margin for the Super Admin)" },
   "adjustments": { title: "Adjustments", group: "Finance", access: "finance", description: "All adjustments with approval trail" },
 };
 
@@ -62,6 +62,7 @@ const SUMS = { submittedQty: true, approvedQty: true, rejectedQty: true, reworkQ
 
 async function grouped(actor: Actor, f: Filters, by: "candidateId" | "vendorId" | "projectId" | "languageId" | "workDate", title: string): Promise<ReportTable> {
   const internal = !["VENDOR", "CANDIDATE"].includes(actor.role);
+  const billing = can(actor.role, "billing:view"); // client billable: Super Admin only
   const money = can(actor.role, "finance:view") || actor.role === "SUPER_ADMIN" || actor.role === "ADMIN" || actor.role === "PROJECT_MANAGER";
   const groups = await prisma.workRecord.groupBy({ by: [by], where: workWhere(actor, f), _sum: SUMS, _count: { _all: true }, orderBy: by === "workDate" ? { workDate: "asc" } : { _sum: { submittedQty: "desc" } }, take: MAX_ROWS });
   const ids = groups.map((g) => (g as Record<string, unknown>)[by]).filter((x): x is string => typeof x === "string");
@@ -71,12 +72,12 @@ async function grouped(actor: Actor, f: Filters, by: "candidateId" | "vendorId" 
   if (by === "projectId") (await prisma.project.findMany({ where: { id: { in: ids } }, select: { id: true, code: true, name: true } })).forEach((p) => label.set(p.id, [p.code, p.name]));
   if (by === "languageId") (await prisma.language.findMany({ where: { id: { in: ids } } })).forEach((l) => label.set(l.id, [l.code, l.name]));
   const keyCols = by === "workDate" ? ["Work date"] : by === "languageId" ? ["Code", "Language"] : ["ID", "Name"];
-  const cols = [...keyCols, "Records", "Submitted", "Approved", "Rejected", "Rework", "Final approved", ...(money ? ["Candidate payout", ...(internal ? ["Vendor payout", "Client billable"] : [])] : [])];
+  const cols = [...keyCols, "Records", "Submitted", "Approved", "Rejected", "Rework", "Final approved", ...(money ? ["Candidate payout", ...(internal ? ["Vendor payout"] : []), ...(billing ? ["Client billable"] : [])] : [])];
   const rows = groups.map((g) => {
     const k = (g as Record<string, unknown>)[by];
     const key = by === "workDate" ? [day(k as Date)] : k ? label.get(k as string) ?? [String(k), ""] : ["—", by === "vendorId" ? "Direct (no vendor)" : ""];
     const s = g._sum;
-    return [...key, String(g._count._all), f2(s.submittedQty), f2(s.approvedQty), f2(s.rejectedQty), f2(s.reworkQty), f2(s.finalApprovedQty), ...(money ? [f2(s.candidatePayout), ...(internal ? [f2(s.vendorPayout), f2(s.clientBillable)] : [])] : [])];
+    return [...key, String(g._count._all), f2(s.submittedQty), f2(s.approvedQty), f2(s.rejectedQty), f2(s.reworkQty), f2(s.finalApprovedQty), ...(money ? [f2(s.candidatePayout), ...(internal ? [f2(s.vendorPayout)] : []), ...(billing ? [f2(s.clientBillable)] : [])] : [])];
   });
   const numeric = cols.map((_, i) => i >= keyCols.length);
   const totals = numeric.map((nm, i) => (nm ? rows.reduce((a, r) => a.add(r[i] || 0), new Prisma.Decimal(0)).toFixed(i === keyCols.length ? 0 : 2) : i === 0 ? "Total" : ""));

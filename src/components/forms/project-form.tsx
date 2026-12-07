@@ -32,10 +32,12 @@ const empty: ProjectFormValues = {
 };
 
 export function ProjectForm({
-  mode, id, initial, clients, platforms, languages, workTypes, managers, lockedManagerId,
+  mode, id, initial, clients, platforms, languages, workTypes, managers, lockedManagerId, showBilling = false,
 }: {
   mode: "create" | "edit"; id?: string; initial?: Partial<ProjectFormValues>;
   clients: Opt[]; platforms: Opt[]; languages: Opt[]; workTypes: Opt[]; managers: Opt[]; lockedManagerId?: string;
+  /** Only the Super Admin sees and sets the client billing rate. */
+  showBilling?: boolean;
 }) {
   const router = useRouter();
   const [v, setV] = useState<ProjectFormValues>({ ...empty, ...initial });
@@ -48,15 +50,15 @@ export function ProjectForm({
   };
 
   const margin = Number(v.clientBillingRate) - Number(v.vendorRate);
-  const showMarginWarning = v.clientBillingRate !== "" && v.vendorRate !== "" && margin < 0;
+  const showMarginWarning = showBilling && v.clientBillingRate !== "" && v.vendorRate !== "" && margin < 0;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
     setFe({});
-    const { status, ...rest } = v;
-    const payload = { ...rest, platformId: v.platformId || null, ...(mode === "create" ? { status } : {}) };
+    const { status, clientBillingRate, ...rest } = v;
+    const payload = { ...rest, ...(showBilling ? { clientBillingRate } : {}), platformId: v.platformId || null, ...(mode === "create" ? { status } : {}) };
     const r = await api<{ id: string }>(mode === "create" ? "POST" : "PATCH", mode === "create" ? "/api/projects" : `/api/projects/${id}`, payload);
     setBusy(false);
     if (!r.ok) {
@@ -122,7 +124,7 @@ export function ProjectForm({
         </Field>
       </FormSection>
 
-      <FormSection title="Rates" description="Per-unit rates. Candidates see only the candidate rate; vendors also see the vendor rate. Client billing is internal.">
+      <FormSection title="Rates" description={showBilling ? "Per-unit rates. Candidates see only the candidate rate; vendors also see the vendor rate. Only the Super Admin sees the client billing rate." : "Per-unit rates. Candidates see only the candidate rate; vendors also see the vendor rate."}>
         <Field label="Currency" error={fe.currency}>
           <Select value={v.currency} onChange={(e) => set("currency", e.target.value)}>
             {["INR", "USD", "EUR", "GBP"].map((c) => <option key={c}>{c}</option>)}
@@ -135,9 +137,11 @@ export function ProjectForm({
         <Field label="Vendor rate" required error={fe.vendorRate}>
           <Input type="number" min={0} step="0.01" inputMode="decimal" value={v.vendorRate} onChange={(e) => set("vendorRate", e.target.value)} invalid={!!fe.vendorRate} />
         </Field>
-        <Field label="Client billing rate" required error={fe.clientBillingRate}>
-          <Input type="number" min={0} step="0.01" inputMode="decimal" value={v.clientBillingRate} onChange={(e) => set("clientBillingRate", e.target.value)} invalid={!!fe.clientBillingRate} />
-        </Field>
+        {showBilling && (
+          <Field label="Client billing rate" required error={fe.clientBillingRate}>
+            <Input type="number" min={0} step="0.01" inputMode="decimal" value={v.clientBillingRate} onChange={(e) => set("clientBillingRate", e.target.value)} invalid={!!fe.clientBillingRate} />
+          </Field>
+        )}
         {showMarginWarning && <div className="sm:col-span-2"><Alert tone="warning">Client billing rate is lower than the vendor rate — this project would run at a loss.</Alert></div>}
       </FormSection>
 
