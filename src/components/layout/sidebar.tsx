@@ -24,7 +24,7 @@ export function Sidebar({ items, roleLabel }: { items: NavItem[]; roleLabel: str
             onClick={() => setOpen(false)}
             aria-current={active ? "page" : undefined}
             className={`group flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-[13px] font-medium transition-colors ${
-              active ? "bg-linear-to-r from-coral/[0.16] to-coral/[0.02] text-pearl shadow-[inset_2px_0_0_var(--coral)]" : "text-slate-500 hover:bg-pearl/[0.04] hover:text-pearl"
+              active ? "bg-linear-to-r from-coral/[0.14] to-coral/[0.03] font-semibold text-pearl shadow-[inset_3px_0_0_var(--coral)]" : "text-slate-600 hover:bg-[#eaf4ff] hover:text-pearl"
             }`}
           >
             <Icon name={i.icon} className={`size-[18px] ${active ? "text-coral" : "text-slate-400 group-hover:text-pearl"}`} />
@@ -39,9 +39,9 @@ export function Sidebar({ items, roleLabel }: { items: NavItem[]; roleLabel: str
       <button type="button" aria-label="Open navigation" onClick={() => setOpen(true)} className="fixed left-3 top-3.5 z-40 grid size-9 place-items-center rounded-[var(--radius-control)] bg-white ring-1 ring-line lg:hidden">
         <Icon name="menu" />
       </button>
-      {open && <div className="fixed inset-0 z-40 bg-ink-950/70 lg:hidden" onClick={() => setOpen(false)} />}
+      {open && <div className="fixed inset-0 z-40 bg-navy/40 backdrop-blur-[2px] lg:hidden" onClick={() => setOpen(false)} />}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-line bg-ink-950 bg-[radial-gradient(420px_260px_at_0%_0%,rgb(242_138_18/0.08),transparent_70%)] text-pearl transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-line bg-white bg-[radial-gradient(420px_260px_at_0%_0%,rgb(255_133_0/0.07),transparent_70%)] text-pearl transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="relative flex h-16 items-center justify-between border-b border-line px-5">
           <Logo />

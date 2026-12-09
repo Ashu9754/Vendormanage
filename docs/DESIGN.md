@@ -1,13 +1,13 @@
 # Design system
 
-The portal is a dark interface themed on the **TSB Technologies logo** (`public/brand/`): **Charcoal** `#131518`, **Sunrise Orange** `#F28A12` (deepening to `#D85D05`), **Electric Blue** `#1E88D2` and **Silver** `#F3F4F5`. Every token lives in `src/app/globals.css`. Components use ordinary Tailwind classes, and the theme redefines the scales those classes read, so new screens pick up the theme automatically. The CSS variable names `--navy`, `--coral` and `--pearl` come from the first theme and are kept so components need no changes: read them as *page background*, *accent* and *text*.
+The portal uses a light interface in the **TSB Technologies logo** colours (`public/brand/`), the same theme as the sign-in screens: page `#F5F9FF`, white surfaces, dark navy text `#102A56`, secondary text `#526581`, borders `#DCE7F5`, **Primary Orange** `#FF8500` (to `#F36B00`) for actions, **Primary Blue** `#0878E8` for links and info, and **green** `#16A765` for success. Every token lives in `src/app/globals.css`. Components use ordinary Tailwind classes, and the theme redefines the scales those classes read (slate is re-tinted toward navy, brand is the TSB orange, status hues use Tailwind's light palettes), so new screens pick up the theme automatically. The CSS variable names `--navy`, `--coral` and `--pearl` come from the first theme and are kept so components need no changes: read them as *dark ink*, *accent* and *text*.
 
 ## Brand assets
 
 | File | Use |
 |---|---|
 | `public/brand/tsb-mark.webp` | Sun + "TSB" mark, transparent. `<Logo>` in the sidebar |
-| `public/brand/tsb-logo.webp` | Full logo with "TECHNOLOGIES" and the tagline. `<FullLogo>` on the sign-in screens |
+| `public/brand/tsb-logo.webp` | Full logo with "TECHNOLOGIES". `<FullLogo>`; the sign-in screens use `<BrandLockup>` (the mark plus bold live-text "TECHNOLOGIES") |
 | `src/app/icon.png`, `apple-icon.png`, `favicon.ico` | Browser and home-screen icons (mark on charcoal) |
 
 Show the logo only on its charcoal background; never recolour or stretch it.

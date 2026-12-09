@@ -66,9 +66,9 @@ export function Icon({ name, className = "size-4", ...rest }: { name: IconName |
 export function Logo({ className = "", subtitle = "Management Portal" }: { className?: string; subtitle?: string }) {
   return (
     <div className={`flex items-center gap-3 ${className}`}>
-      <Image src="/brand/tsb-mark.webp" alt="" width={224} height={181} unoptimized priority className="h-9 w-auto drop-shadow-[0_2px_8px_rgb(242_138_18/0.25)]" />
+      <Image src="/brand/tsb-mark.webp" alt="" width={224} height={181} unoptimized priority className="h-9 w-auto" />
       <div className="leading-tight">
-        <div className="text-[13px] font-semibold tracking-[0.08em] text-pearl">TECHNOLOGIES</div>
+        <div className="font-display text-[13px] font-extrabold tracking-[0.06em] text-pearl">TECHNOLOGIES</div>
         <div className="text-[11px] text-slate-400">{subtitle}</div>
       </div>
     </div>
