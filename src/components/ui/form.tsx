@@ -13,11 +13,11 @@ export const controlLook =
 export const control = `block w-full py-2 ${controlLook}`;
 const invalid = "ring-red-400 focus:ring-red-500";
 
-export function Field({ label, error, hint, required, children, className = "" }: { label: string; error?: string[] | string; hint?: string; required?: boolean; children: ReactNode; className?: string }) {
+export function Field({ label, error, hint, required, children, className = "", labelClassName = "mb-1.5 text-[13px] font-medium text-slate-700" }: { label: string; error?: string[] | string; hint?: string; required?: boolean; children: ReactNode; className?: string; labelClassName?: string }) {
   const msg = Array.isArray(error) ? error[0] : error;
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1.5 block text-[13px] font-medium text-slate-700">
+      <span className={`block ${labelClassName}`}>
         {label}
         {required && <span className="ml-0.5 text-red-500">*</span>}
       </span>

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Icon } from "../icons";
 
 /** The raised panel that holds the sign-in, forgot-password and reset-password forms. */
-export const authPanel = "rounded-2xl bg-white p-6 shadow-[0_1px_2px_rgb(16_42_86/0.04),0_20px_48px_-20px_rgb(8_120_232/0.22)] ring-1 ring-[#dce7f5] sm:p-10 short:sm:p-8 tiny:sm:p-7";
+export const authPanel = "rounded-[28px] bg-white/95 p-6 shadow-[0_2px_4px_rgb(16_42_86/0.03),0_30px_70px_-30px_rgb(8_120_232/0.35)] ring-1 ring-[#dce7f5] backdrop-blur-sm sm:p-12 short:sm:p-9 tiny:sm:p-8";
 
 export function PageHeader({ title, subtitle, actions, back }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
   return (
