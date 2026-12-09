@@ -11,8 +11,8 @@ import { CandidateWizard, VendorWizard } from "./register-wizard";
 export const metadata: Metadata = { title: "Register" };
 
 const TYPES = [
-  { key: "candidate", icon: "user", title: "Candidate / Annotator", text: "Work on projects and get paid for approved work", tone: "bg-[#fff1e0] text-[#f36b00]" },
-  { key: "vendor", icon: "building", title: "Vendor Partner", text: "Bring your team and manage their work and payouts", tone: "bg-[#eaf4ff] text-[#0878e8]" },
+  { key: "candidate", icon: "user", title: "Candidate", text: "Work on projects, get paid", tone: "bg-[#fff1e0] text-[#f36b00]" },
+  { key: "vendor", icon: "building", title: "Vendor Partner", text: "Bring and manage your team", tone: "bg-[#eaf4ff] text-[#0878e8]" },
 ] as const;
 
 export default async function RegisterPage({ searchParams }: PageProps<"/register">) {
