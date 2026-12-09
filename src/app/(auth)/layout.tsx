@@ -1,4 +1,4 @@
-import { FullLogo, Icon } from "@/components/icons";
+import { BrandLockup, Icon } from "@/components/icons";
 
 const FEATURES: { icon: string; title: [string, string]; tone: string }[] = [
   { icon: "layers", title: ["Project", "Reporting"], tone: "text-[#0878e8]" },
@@ -54,7 +54,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       <div className="group relative mx-auto grid min-h-screen max-w-[1480px] items-center gap-10 px-5 py-6 has-[[data-tall]]:items-start sm:px-8 sm:py-10 lg:grid-cols-[50fr_50fr] lg:gap-10 lg:px-12 lg:py-10 short:lg:py-6 xl:gap-16 xl:px-16">
         {/* Branding (desktop) */}
         <section className="hidden flex-col items-center lg:flex lg:group-has-[[data-tall]]:sticky lg:group-has-[[data-tall]]:top-10">
-          <FullLogo className="h-auto w-[150px] short:w-[120px] tiny:w-[100px]" />
+          <BrandLockup markClassName="w-[118px] short:w-[96px] tiny:w-[82px]" textClassName="text-[19px] short:text-[16px] tiny:text-[14px]" />
           <span aria-hidden className="mt-3 h-[3px] w-14 rounded-full bg-[#ff8500] short:mt-2" />
           <span className="mt-7 rounded-full bg-[#e3efff] px-6 py-2 text-base font-semibold text-[#0b4fc4] short:mt-5 short:py-1.5 short:text-[15px] tiny:mt-4">Vendor &amp; Candidate Portal</span>
           <div className="mt-5 w-fit short:mt-4 tiny:mt-3">
@@ -101,7 +101,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <main className="mx-auto w-full max-w-[680px] lg:justify-self-center">
           {/* Compact branding (mobile and tablet) */}
           <div className="mb-5 flex flex-col items-center text-center sm:mb-7 lg:hidden">
-            <FullLogo className="h-auto w-24 sm:w-32" />
+            <BrandLockup markClassName="w-[76px] sm:w-[100px]" textClassName="text-[13px] sm:text-[16px]" />
             <span aria-hidden className="mt-2 h-[3px] w-10 rounded-full bg-[#ff8500]" />
             <span className="mt-3 rounded-full bg-[#e3efff] px-4 py-1 text-xs font-semibold text-[#0b4fc4] sm:text-sm">Vendor &amp; Candidate Portal</span>
             <p className="mt-3 max-w-md font-display text-[22px] font-bold leading-snug text-[#102a56] sm:text-[28px]">

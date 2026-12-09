@@ -71,6 +71,19 @@ export function Logo({ className = "", subtitle = "Management Portal" }: { class
 }
 
 /** The full logo with "TECHNOLOGIES" and the tagline, for the sign-in screens. */
+/**
+ * The official mark (sun + "TSB", unchanged) with "TECHNOLOGIES" set as bold live text
+ * underneath, so the word stays crisp and readable on light backgrounds.
+ */
+export function BrandLockup({ className = "", markClassName = "w-[120px]", textClassName = "text-[17px]" }: { className?: string; markClassName?: string; textClassName?: string }) {
+  return (
+    <span role="img" aria-label="TSB Technologies" className={`inline-flex flex-col items-center ${className}`}>
+      <Image src="/brand/tsb-mark.webp" alt="" width={224} height={181} unoptimized priority className={`h-auto ${markClassName}`} />
+      <span aria-hidden className={`-mt-0.5 font-display font-extrabold uppercase leading-none tracking-[0.06em] text-[#102a56] ${textClassName}`}>Technologies</span>
+    </span>
+  );
+}
+
 export function FullLogo({ className = "" }: { className?: string }) {
   return <Image src="/brand/tsb-logo.webp" alt="TSB Technologies" width={760} height={578} unoptimized priority className={className} />;
 }
