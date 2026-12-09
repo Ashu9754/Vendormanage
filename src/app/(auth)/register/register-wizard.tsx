@@ -16,8 +16,8 @@ import { vendorRegisterSchema } from "@/lib/validation/vendor";
  * and endpoints are unchanged (/api/auth/register/candidate and /vendor).
  */
 
-const LABEL = "mb-1.5 text-[15px] font-semibold text-[#102a56]";
-const BIG = "h-12 rounded-xl text-[15px]";
+const LABEL = "mb-1 text-sm font-semibold text-[#102a56]";
+const BIG = "h-11 rounded-xl text-[15px]";
 
 type Step<K extends string> = { title: string; hint: string; keys: K[] };
 
@@ -60,7 +60,7 @@ function Stepper({ steps, current }: { steps: { title: string }[]; current: numb
           return (
             <li key={s.title} className={`flex items-center ${i < steps.length - 1 ? "flex-1" : ""}`} aria-current={active ? "step" : undefined}>
               <span className="flex items-center gap-2">
-                <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold transition-colors ${done ? "bg-[#16a765] text-white" : active ? "bg-linear-to-r from-[#ff8a00] to-[#e85d00] text-white shadow-[0_6px_14px_-6px_rgb(232_93_0/0.7)]" : "bg-[#eaf4ff] text-[#526581] ring-1 ring-[#dce7f5]"}`}>
+                <span className={`grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold transition-colors ${done ? "bg-[#16a765] text-white" : active ? "bg-linear-to-r from-[#ff8a00] to-[#e85d00] text-white shadow-[0_6px_14px_-6px_rgb(232_93_0/0.7)]" : "bg-[#eaf4ff] text-[#526581] ring-1 ring-[#dce7f5]"}`}>
                   {done ? <Icon name="check" className="size-4" strokeWidth={2.6} /> : i + 1}
                 </span>
                 <span className={`whitespace-nowrap text-sm font-semibold ${active ? "text-[#102a56]" : done ? "text-[#16a765]" : "text-[#8a9bb4]"}`}>{s.title}</span>
@@ -134,8 +134,8 @@ function Review({ rows }: { rows: [string, ReactNode][] }) {
 
 function StepHeader({ title, hint }: { title: string; hint: string }) {
   return (
-    <div className="mb-5">
-      <h3 className="font-display text-xl font-bold text-[#102a56]">{title}</h3>
+    <div className="mb-3.5">
+      <h3 className="font-display text-lg font-bold text-[#102a56]">{title}</h3>
       <p className="mt-0.5 text-sm text-[#526581]">{hint}</p>
     </div>
   );
@@ -143,21 +143,21 @@ function StepHeader({ title, hint }: { title: string; hint: string }) {
 
 function Nav({ step, last, busy, onBack, onNext }: { step: number; last: boolean; busy: boolean; onBack: () => void; onNext: () => void }) {
   return (
-    <div className="mt-7 flex items-center gap-3">
+    <div className="mt-5 flex items-center gap-3">
       {step > 0 ? (
-        <button type="button" onClick={onBack} disabled={busy} className="flex h-12 items-center gap-2 rounded-xl px-5 text-[15px] font-semibold text-[#0b2f6b] ring-[1.5px] ring-inset ring-[#c3d3e8] transition-colors hover:bg-[#f5f9ff] hover:ring-[#0b62d6] disabled:opacity-60">
+        <button type="button" onClick={onBack} disabled={busy} className="flex h-11 items-center gap-2 rounded-xl px-5 text-[15px] font-semibold text-[#0b2f6b] ring-[1.5px] ring-inset ring-[#c3d3e8] transition-colors hover:bg-[#f5f9ff] hover:ring-[#0b62d6] disabled:opacity-60">
           <Icon name="arrowRight" className="size-5 rotate-180" strokeWidth={2.2} />
           Back
         </button>
       ) : (
-        <Link href="/login" className="flex h-12 items-center rounded-xl px-2 text-[15px] font-semibold text-[#0b4fc4] hover:underline">Cancel</Link>
+        <Link href="/login" className="flex h-11 items-center rounded-xl px-2 text-[15px] font-semibold text-[#0b4fc4] hover:underline">Cancel</Link>
       )}
       <button
         type={last ? "submit" : "button"}
         onClick={last ? undefined : onNext}
         disabled={busy}
         aria-busy={busy}
-        className="ml-auto flex h-12 min-w-40 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#ff8a00] to-[#e85d00] px-6 font-display text-base font-semibold text-white shadow-[0_10px_22px_-10px_rgb(232_93_0/0.75)] transition-[filter,transform] hover:brightness-105 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-75"
+        className="ml-auto flex h-11 min-w-40 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#ff8a00] to-[#e85d00] px-6 font-display text-base font-semibold text-white shadow-[0_10px_22px_-10px_rgb(232_93_0/0.75)] transition-[filter,transform] hover:brightness-105 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-75"
       >
         {busy && <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden />}
         {last ? (busy ? "Creating account…" : "Create account") : "Continue"}
@@ -167,7 +167,7 @@ function Nav({ step, last, busy, onBack, onNext }: { step: number; last: boolean
   );
 }
 
-const grid = "grid gap-x-4 gap-y-4 sm:grid-cols-2";
+const grid = "grid gap-x-4 gap-y-3 sm:grid-cols-2";
 
 // ───────────────────────────── Candidate ─────────────────────────────
 
@@ -219,8 +219,8 @@ export function CandidateWizard({ languages, vendors }: { languages: { id: strin
   return (
     <form onSubmit={submit} noValidate>
       <Stepper steps={CANDIDATE_STEPS} current={step} />
-      <div className="mt-7">
-        {error && <div className="mb-5"><Alert>{error}</Alert></div>}
+      <div className="mt-5">
+        {error && <div className="mb-4"><Alert>{error}</Alert></div>}
         <StepHeader title={CANDIDATE_TITLES[step]} hint={CANDIDATE_STEPS[step].hint} />
         {step === 0 && (
           <div className={grid}>
@@ -233,11 +233,11 @@ export function CandidateWizard({ languages, vendors }: { languages: { id: strin
           </div>
         )}
         {step === 1 && (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <Field label="Preferred languages" required error={fe.languageIds} labelClassName={LABEL}><MultiSelect options={languages} value={v.languageIds} onChange={(x) => set("languageIds", x)} invalid={!!fe.languageIds} placeholder="Select the languages you work in" /></Field>
             <Field label="Skills" error={fe.skills} hint="Press Enter after each skill." labelClassName={LABEL}><TagInput value={v.skills} onChange={(x) => set("skills", x)} placeholder="e.g. Transcription, Annotation" /></Field>
             <Field label="Vendor partner" error={fe.vendorId} hint="Leave as Direct if you work with TSB yourself. If you choose a vendor, they set and pay your rate." labelClassName={LABEL}>
-              <Select value={v.vendorId} onChange={(e) => set("vendorId", e.target.value)} className="h-12 rounded-xl">
+              <Select value={v.vendorId} onChange={(e) => set("vendorId", e.target.value)} className="h-11 rounded-xl">
                 <option value="">Direct (no vendor)</option>
                 {vendors.map((o) => <option key={o.id} value={o.id}>{o.name} ({o.code})</option>)}
               </Select>
@@ -255,7 +255,7 @@ export function CandidateWizard({ languages, vendors }: { languages: { id: strin
           </div>
         )}
         {step === 3 && (
-          <div className="space-y-5">
+          <div className="space-y-4">
             <PasswordWithMeter value={v.password} onChange={(x) => set("password", x)} error={fe.password} />
             <Review rows={[["Name", v.fullName], ["Email", v.email], ["Mobile", v.mobile], ["Location", [v.city, v.state].filter(Boolean).join(", ")], ["Languages", languages.filter((l) => v.languageIds.includes(l.id)).map((l) => l.name).join(", ")], ["Paid by", vendor ? vendor.name : "TSB (direct)"]]} />
           </div>
@@ -310,14 +310,14 @@ export function VendorWizard() {
   return (
     <form onSubmit={submit} noValidate>
       <Stepper steps={VENDOR_STEPS} current={step} />
-      <div className="mt-7">
-        {error && <div className="mb-5"><Alert>{error}</Alert></div>}
+      <div className="mt-5">
+        {error && <div className="mb-4"><Alert>{error}</Alert></div>}
         <StepHeader title={VENDOR_TITLES[step]} hint={VENDOR_STEPS[step].hint} />
         {step === 0 && (
           <div className={grid}>
             <Field label="Company name" required error={fe.name} labelClassName={LABEL}><Input icon="building" value={v.name} onChange={(e) => set("name", e.target.value)} invalid={!!fe.name} autoComplete="organization" className={BIG} /></Field>
             <Field label="GSTIN" error={fe.gstin} hint="Optional; 15 characters where applicable." labelClassName={LABEL}><Input icon="creditCard" value={v.gstin} onChange={(e) => set("gstin", e.target.value.toUpperCase())} invalid={!!fe.gstin} maxLength={15} className={BIG} /></Field>
-            <Field label="Address" required error={fe.address} labelClassName={LABEL} className="sm:col-span-2"><Textarea rows={3} value={v.address} onChange={(e) => set("address", e.target.value)} invalid={!!fe.address} autoComplete="street-address" className="rounded-xl text-[15px]" /></Field>
+            <Field label="Address" required error={fe.address} labelClassName={LABEL} className="sm:col-span-2"><Textarea rows={2} value={v.address} onChange={(e) => set("address", e.target.value)} invalid={!!fe.address} autoComplete="street-address" className="rounded-xl text-[15px]" /></Field>
           </div>
         )}
         {step === 1 && (
@@ -337,7 +337,7 @@ export function VendorWizard() {
           </div>
         )}
         {step === 3 && (
-          <div className="space-y-5">
+          <div className="space-y-4">
             <PasswordWithMeter value={v.password} onChange={(x) => set("password", x)} error={fe.password} />
             <Review rows={[["Company", v.name], ["GSTIN", v.gstin], ["Contact", v.contactPerson], ["Email", v.email], ["Mobile", v.mobile], ["Bank", v.bankName]]} />
           </div>

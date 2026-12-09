@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Icon } from "@/components/icons";
-import { authPanel } from "@/components/ui/layout";
+import { authPanelCompact } from "@/components/ui/layout";
 import { getCurrentActor } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { vendorOptions } from "@/lib/services/vendors";
@@ -24,11 +24,11 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
     vendorOptions(),
   ]);
   return (
-    <div data-tall className={authPanel}>
-      <h2 className="font-display text-[30px] font-bold leading-tight tracking-tight text-[#102a56] sm:text-[36px]">Create your account</h2>
-      <p className="mt-2 text-[15px] text-[#3d5170]">Takes about 2 minutes. TSB reviews every registration before access is granted.</p>
+    <div data-tall className={authPanelCompact}>
+      <h2 className="font-display text-[26px] font-bold leading-tight tracking-tight text-[#102a56] sm:text-[30px]">Create your account</h2>
+      <p className="mt-1 text-sm text-[#3d5170]">Takes about 2 minutes. TSB reviews every registration before access is granted.</p>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="I am registering as">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="I am registering as">
         {TYPES.map((t) => {
           const on = type === t.key;
           return (
@@ -38,9 +38,9 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
               role="radio"
               aria-checked={on}
               scroll={false}
-              className={`relative flex items-start gap-3 rounded-2xl p-4 text-left transition-[box-shadow,background-color] ${on ? "bg-[#fff8f0] shadow-[0_8px_22px_-14px_rgb(232_93_0/0.6)] ring-2 ring-[#ff8500]" : "bg-white ring-1 ring-[#dce7f5] hover:ring-[#0b62d6]/50"}`}
+              className={`relative flex items-center gap-3 rounded-xl px-3.5 py-3 text-left transition-[box-shadow,background-color] ${on ? "bg-[#fff8f0] shadow-[0_8px_22px_-14px_rgb(232_93_0/0.6)] ring-2 ring-[#ff8500]" : "bg-white ring-1 ring-[#dce7f5] hover:ring-[#0b62d6]/50"}`}
             >
-              <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${t.tone}`}><Icon name={t.icon} className="size-6" /></span>
+              <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${t.tone}`}><Icon name={t.icon} className="size-5" /></span>
               <span className="min-w-0 pr-6">
                 <span className="block text-[15px] font-bold text-[#102a56]">{t.title}</span>
                 <span className="mt-0.5 block text-[13px] leading-snug text-[#526581]">{t.text}</span>
@@ -53,10 +53,10 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
         })}
       </div>
 
-      <div className="mt-7 border-t border-[#dce7f5] pt-6">
+      <div className="mt-4 border-t border-[#dce7f5] pt-4">
         {type === "candidate" ? <CandidateWizard key="c" languages={languages} vendors={vendors} /> : <VendorWizard key="v" />}
       </div>
-      <p className="mt-7 text-center text-[15px] text-[#526581]">
+      <p className="mt-4 text-center text-sm text-[#526581]">
         Already registered?{" "}
         <Link href="/login" className="font-semibold text-[#0b4fc4] hover:underline">Sign in</Link>
       </p>
