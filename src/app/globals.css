@@ -384,3 +384,97 @@ input[type="month"]::-webkit-calendar-picker-indicator {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/*
+ * Light theme for the sign-in screens (login, register, forgot/reset password).
+ * Everything inside `.auth-light` is drawn with the same Tailwind scales as the app,
+ * so redefining them here turns every shared component (inputs, buttons, alerts,
+ * forms) light without touching it. The app itself stays on the dark theme.
+ */
+.auth-light {
+  color-scheme: light;
+  --navy: #102a56;
+  --pearl: #102a56;
+  --coral: #ff8500;
+  --coral-deep: #f36b00;
+  --electric: #0878e8;
+  --surface: #ffffff;
+  --line: #dce7f5;
+  --color-navy: #102a56;
+  --color-pearl: #102a56;
+  --color-coral: #ff8500;
+  --color-coral-deep: #f36b00;
+  --color-electric: #0878e8;
+  --color-surface: #ffffff;
+  --color-line: #dce7f5;
+  --color-white: #ffffff;
+  --color-ink-950: #ffffff;
+  --color-ink-900: #f5f9ff;
+  --color-ink-800: #ffffff;
+  --color-ink-700: #eaf4ff;
+  --color-slate-50: #f5f9ff;
+  --color-slate-100: #eaf4ff;
+  --color-slate-200: #dce7f5;
+  --color-slate-300: #c3d3e8;
+  --color-slate-400: #8a9bb4;
+  --color-slate-500: #6b7c96;
+  --color-slate-600: #526581;
+  --color-slate-700: #3d5170;
+  --color-slate-800: #24395f;
+  --color-slate-900: #102a56;
+  --color-slate-950: #0b1f42;
+  --color-gray-50: #f5f9ff;
+  --color-gray-100: #eaf4ff;
+  --color-gray-200: #dce7f5;
+  --color-gray-300: #c3d3e8;
+  --color-gray-400: #8a9bb4;
+  --color-gray-500: #6b7c96;
+  --color-gray-600: #526581;
+  --color-gray-700: #3d5170;
+  --color-gray-800: #24395f;
+  --color-gray-900: #102a56;
+  --color-brand-50: #fff4e8;
+  --color-brand-100: #ffe6cc;
+  --color-brand-200: #ffcf99;
+  --color-brand-300: #ffb366;
+  --color-brand-400: #ff9d33;
+  --color-brand-500: #ff8500;
+  --color-brand-600: #e86f00;
+  --color-brand-700: #c75c00;
+  --color-brand-800: #a34b00;
+  --color-brand-900: #7a3800;
+  --color-brand-950: #4d2300;
+  --color-red-50: #fef2f2;
+  --color-red-100: #fee2e2;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-800: #991b1b;
+  --color-red-900: #7f1d1d;
+  --color-emerald-50: #ecfdf5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #16a765;
+  --color-emerald-600: #16a765;
+  --color-emerald-700: #12804e;
+  --color-emerald-800: #0f6b42;
+  --color-emerald-900: #0b5233;
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-600: #d97706;
+  --color-amber-700: #b45309;
+  --color-amber-800: #92400e;
+  --color-amber-900: #78350f;
+  --shadow-card: 0 1px 2px 0 rgb(16 42 86 / 0.05), 0 8px 24px -12px rgb(16 42 86 / 0.12);
+  --shadow-glow: 0 8px 20px -8px rgb(255 133 0 / 0.55);
+  color: #102a56;
+}
+.auth-light .bg-sunrise {
+  background-image: linear-gradient(135deg, #ff8500 0%, #f36b00 100%);
+}

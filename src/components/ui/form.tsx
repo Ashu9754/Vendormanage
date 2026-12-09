@@ -145,7 +145,7 @@ export function MultiSelect({ options, value, onChange, invalid: bad, placeholde
       </button>
       {open && (
         // preventDefault keeps the surrounding <label> from re-clicking the trigger.
-        <div onClick={(e) => e.preventDefault()} className="absolute inset-x-0 z-30 mt-1.5 overflow-hidden rounded-lg bg-[#131c2e] shadow-[var(--shadow-card)] ring-1 ring-pearl/15">
+        <div onClick={(e) => e.preventDefault()} className="absolute inset-x-0 z-30 mt-1.5 overflow-hidden rounded-lg bg-white shadow-[var(--shadow-card)] ring-1 ring-pearl/15">
           {options.length > 8 && (
             <div className="border-b border-pearl/10 p-2">
               <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className={`${control} h-9`} />
