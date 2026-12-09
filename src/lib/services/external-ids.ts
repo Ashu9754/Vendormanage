@@ -168,7 +168,8 @@ export async function resolveUnmapped(actor: Actor, raw: unknown) {
     if (!a || a.projectId !== project.id) throw BadRequest("Choose an assignment on the same project.", { assignmentId: ["Invalid assignment"] });
     if (a.status === "REMOVED") throw BadRequest("That assignment is removed; reactivate it first.");
     if (a.externalCandidateId !== ext) {
-      const placeholder = a.externalCandidateId.startsWith("LEGACY-");
+      // No ID yet, or a migration placeholder: linking needs no confirmation.
+      const placeholder = !a.externalCandidateId || a.externalCandidateId.startsWith("LEGACY-");
       if (!placeholder && !input.confirmReplace)
         throw Conflict(`${a.code} is currently mapped to ${a.externalCandidateId}. Confirm that ${ext} should replace it (the old ID stays in the mapping history).`);
       try {

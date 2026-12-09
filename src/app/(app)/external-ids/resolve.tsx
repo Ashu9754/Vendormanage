@@ -81,7 +81,7 @@ export function ResolveButton({ item }: { item: Item }) {
                       <li key={a.id}>
                         <button type="button" onClick={() => { setAssignment(a); setConfirmReplace(false); }} className={`flex w-full justify-between px-3 py-2 text-left text-sm hover:bg-slate-50 ${assignment?.id === a.id ? "bg-brand-50" : ""}`}>
                           <span><b>{a.candidate.code}</b> {a.candidate.fullName} · {a.language.name} · {a.workType.name}</span>
-                          <span className="font-mono text-xs text-slate-500">{a.code} · {a.externalCandidateId}</span>
+                          <span className="font-mono text-xs text-slate-500">{a.code} · {a.externalCandidateId ?? "—"}</span>
                         </button>
                       </li>
                     ))}
@@ -89,7 +89,7 @@ export function ResolveButton({ item }: { item: Item }) {
                   {assignment && !assignment.externalCandidateId.startsWith("LEGACY-") && assignment.externalCandidateId !== item.externalCandidateId && (
                     <label className="flex items-start gap-2 text-xs text-amber-900">
                       <input type="checkbox" checked={confirmReplace} onChange={(e) => setConfirmReplace(e.target.checked)} className="mt-0.5" />
-                      {assignment.code} is currently mapped to <b className="font-mono">{assignment.externalCandidateId}</b>. Replace it with {item.externalCandidateId}. The old ID stays in the mapping history.
+                      {assignment.code} is currently mapped to <b className="font-mono">{assignment.externalCandidateId ?? "—"}</b>. Replace it with {item.externalCandidateId}. The old ID stays in the mapping history.
                     </label>
                   )}
                 </div>

@@ -12,7 +12,7 @@ export interface FieldDef {
 export const IMPORT_FIELDS: FieldDef[] = [
   { field: "projectCode", label: "Project ID", required: "unlessDefaultProject", hint: "e.g. TSB-PRJ-0001. Optional if a default project is chosen.", synonyms: ["projectid", "projectcode", "project", "prjid", "tsbprojectid", "tsbproject", "projectno"] },
   { field: "candidateCode", label: "Candidate ID", required: true, hint: "e.g. CAND-0001", synonyms: ["candidateid", "candidatecode", "candid", "candidate", "tsbcandidateid"] },
-  { field: "externalCandidateId", label: "External Candidate ID", required: true, hint: "The candidate's ID on the external platform, e.g. HIN-78291", synonyms: ["externalcandidateid", "externalid", "extid", "extcandidateid", "platformid", "platformcandidateid", "workerid", "externaluserid"] },
+  { field: "externalCandidateId", label: "External Candidate ID", required: false, hint: "Optional. The candidate's ID on the external platform (e.g. HIN-78291), saved exactly as given", synonyms: ["externalcandidateid", "externalid", "extid", "extcandidateid", "platformid", "platformcandidateid", "workerid", "externaluserid"] },
   { field: "language", label: "Language", required: true, hint: "Language name or ISO code (Hindi / hi). Must be a language of the project.", synonyms: ["language", "lang", "languagename", "languagecode"] },
   { field: "workType", label: "Work Type", required: true, hint: "Must be a work type of the project, e.g. Audio Transcription", synonyms: ["worktype", "tasktype", "type", "work"] },
   { field: "vendorCode", label: "Vendor ID", required: false, hint: "Optional; if given must match the candidate's vendor (e.g. VND-0001)", synonyms: ["vendorid", "vendorcode", "vendor"] },

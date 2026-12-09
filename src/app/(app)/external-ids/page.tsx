@@ -39,7 +39,7 @@ export default async function ExternalIdsPage({ searchParams }: PageProps<"/exte
           <Table head={["External ID", "Platform", "Project", "TSB candidate", "Assignment", "Language · Type", "Work records", "Changes", "Status"]}>
             {d.items.map((m) => (
               <tr key={m.id}>
-                <Td className="font-mono text-xs font-semibold">{m.externalCandidateId}{m.externalCandidateId.startsWith("LEGACY-") && <div className="font-sans text-[11px] font-normal text-amber-700">placeholder — replace</div>}</Td>
+                <Td className="font-mono text-xs font-semibold">{m.externalCandidateId ?? <span className="font-sans font-normal text-slate-400">Not set</span>}{m.externalCandidateId?.startsWith("LEGACY-") && <div className="font-sans text-[11px] font-normal text-amber-700">placeholder — replace</div>}</Td>
                 <Td className="text-xs">{m.platform?.name ?? "—"}</Td>
                 <Td className="text-xs"><Link href={`/projects/${m.project.id}`} className="hover:underline">{m.project.code}</Link></Td>
                 <Td><Link href={`/candidates/${m.candidate.id}`} className="font-medium text-slate-900 hover:text-brand-700">{m.candidate.code}</Link><div className="text-xs text-slate-500">{m.candidate.fullName}</div></Td>

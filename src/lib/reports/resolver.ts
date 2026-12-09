@@ -50,6 +50,7 @@ export class ExternalIdResolver {
       include: { candidate: { select: { code: true } }, language: { select: { name: true } } },
     });
     for (const a of rows) {
+      if (!a.externalCandidateId) continue;
       r.byKey.set(key(a.projectId, a.externalCandidateId), {
         id: a.id, code: a.code, projectId: a.projectId, candidateId: a.candidateId, candidateCode: a.candidate.code, vendorId: a.vendorId,
         languageId: a.languageId, languageName: a.language.name, workTypeId: a.workTypeId, platformId: a.platformId,

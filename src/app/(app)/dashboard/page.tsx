@@ -257,7 +257,7 @@ export default async function DashboardPage() {
         <Card padded={false}>
           {s.assignments.length === 0 ? <EmptyState title="No assignments yet" description="When you're assigned to a project it will appear here." /> : (
             <Table head={["Assignment ID", "Project", "Language", "Work type", "External ID", "Status"]}>
-              {s.assignments.map((a) => <tr key={a.id}><Td><Code>{a.code}</Code></Td><Td><Link href={`/projects/${a.project.id}`} className="font-medium hover:text-brand-700">{a.project.name}</Link><div className="text-xs text-slate-500">{a.project.code}</div></Td><Td><Pill>{a.language}</Pill></Td><Td className="text-xs">{a.workType}</Td><Td className="font-mono text-xs">{a.externalCandidateId}<div className="font-sans text-slate-500">{a.platform ?? ""}</div></Td><Td><StatusBadge status={a.status} /></Td></tr>)}
+              {s.assignments.map((a) => <tr key={a.id}><Td><Code>{a.code}</Code></Td><Td><Link href={`/projects/${a.project.id}`} className="font-medium hover:text-brand-700">{a.project.name}</Link><div className="text-xs text-slate-500">{a.project.code}</div></Td><Td><Pill>{a.language}</Pill></Td><Td className="text-xs">{a.workType}</Td><Td className="font-mono text-xs">{a.externalCandidateId ?? "—"}<div className="font-sans text-slate-500">{a.platform ?? ""}</div></Td><Td><StatusBadge status={a.status} /></Td></tr>)}
             </Table>
           )}
         </Card>

@@ -126,7 +126,7 @@ export function AssignCandidate({ projectId, languages, workTypes, platforms, de
             {platforms.map((o) => <option key={o.id} value={o.id}>{o.name}{o.id === defaultPlatformId ? " (project default)" : ""}</option>)}
           </Select>
         </Field>
-        <Field label="External candidate ID" required error={fe.externalCandidateId} hint="The candidate's ID on the platform, e.g. HIN-78291">
+        <Field label="External candidate ID" error={fe.externalCandidateId} hint="Optional. Saved exactly as you enter it; you can add it later.">
           <Input value={v.externalCandidateId} onChange={(e) => set("externalCandidateId", e.target.value)} invalid={!!fe.externalCandidateId} maxLength={64} />
         </Field>
         <Field label="Assignment date" error={fe.assignmentDate}>

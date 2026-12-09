@@ -43,7 +43,7 @@ export default async function WorkRecordPage({ params }: PageProps<"/work/[id]">
             </div>
             <div className="mt-4">
               <DetailList items={[
-                { label: "Assignment", value: <span><Code>{w.assignment.code}</Code> · external ID <span className="font-mono">{w.assignment.externalCandidateId}</span></span> },
+                { label: "Assignment", value: <span><Code>{w.assignment.code}</Code> · external ID <span className="font-mono">{w.assignment.externalCandidateId ?? "—"}</span></span> },
                 { label: "Vendor", value: w.vendor ? `${w.vendor.name} (${w.vendor.code})` : "Direct" },
                 { label: "QC remarks", value: w.qcRemarks ?? "—", full: true },
                 { label: "Approval date", value: fmtDate(w.approvalDate) },

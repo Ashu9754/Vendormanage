@@ -62,7 +62,8 @@ export const candidateAssignSchema = z.object({
   languageId: reqText("Language", 40),
   workTypeId: reqText("Work type", 40),
   platformId: z.string().trim().max(40).nullish().transform((v) => v || ""),
-  externalCandidateId: reqText("External candidate ID", 64),
+  // Optional; stored exactly as the admin enters it.
+  externalCandidateId: z.string().trim().max(64, "External candidate ID is too long (max 64)").nullish().transform((v) => v || ""),
   assignmentDate: z.string().trim().max(10).nullish().transform((v) => v || ""),
   startDate: dateField,
   endDate: dateField,

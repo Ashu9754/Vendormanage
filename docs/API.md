@@ -108,7 +108,7 @@ Vendor fields: `name`, `email`, `contactPerson`, `mobile`, `address`, `gstin?` (
 |---|---|---|
 | `candidateId` | yes | The candidate must be `ACTIVE`. If they belong to a vendor, that vendor must already be on the project |
 | `languageId`, `workTypeId` | yes | Must be one of the project's languages and work types |
-| `externalCandidateId` | yes | The candidate's ID on the external platform: letters, digits and `. _ - / #`, up to 64 characters |
+| `externalCandidateId` | no | The candidate's ID on the external platform, stored exactly as given (up to 64 characters, no line breaks). Leave it empty when unknown; add it later from External IDs. Client reports can only match work to an assignment that has one. In bulk import the column is optional too, and so is Project ID when a default project is chosen |
 | `platformId` | no | Defaults to the project's platform. A platform is required one way or the other |
 | `assignmentDate` | no | `YYYY-MM-DD`. Defaults to today |
 | `startDate`, `endDate` | no | `YYYY-MM-DD` |
@@ -117,7 +117,7 @@ Vendor fields: `name`, `email`, `contactPerson`, `mobile`, `address`, `gstin?` (
 The same rules run here and in bulk import (`src/lib/services/assignment-core.ts`):
 
 - **Unique per scope.** One assignment per (project, candidate, language, work type), enforced by a database `UNIQUE` constraint. Re-adding a removed assignment reactivates it and keeps its ASN ID.
-- **One assignment per external ID.** An external ID maps to exactly one assignment within a project (`UNIQUE (projectId, externalCandidateId)`).
+- **One assignment per external ID.** An external ID maps to exactly one assignment within a project (`UNIQUE (projectId, externalCandidateId)`); any number of assignments may have none. A blank external ID never clears one already set.
 - **One candidate per external ID per platform.** On a given platform, an external ID can't belong to a different candidate in any project. This is the "incorrectly mapped" check.
 
 Project fields: `name`, `clientId`, `platformId?`, `category`, `description?`, `instructions?`, `languageIds[]` (at least 1), `workTypeIds[]` (at least 1), `startDate?`, `endDate?` (`YYYY-MM-DD`; the end date can't be before the start date), `currency` (3 letters, default `INR`), `candidateRate`, `vendorRate`, `clientBillingRate` (≥ 0, 2 decimal places), `managerIds[]` (at least 1, all active PM or Admin users; the first one is the primary manager).

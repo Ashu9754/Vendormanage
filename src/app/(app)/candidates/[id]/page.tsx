@@ -71,7 +71,7 @@ export default async function CandidatePage({ params }: PageProps<"/candidates/[
                       <Td><Code>{a.code}</Code></Td>
                       <Td><Link href={`/projects/${a.project.id}`} className="font-medium text-slate-900 hover:text-brand-700">{a.project.name}</Link><div className="text-xs text-slate-500">{a.project.code}</div></Td>
                       <Td>{a.language.name}<div className="text-xs text-slate-500">{a.workType.name}</div></Td>
-                      <Td><span className="font-mono text-xs">{a.externalCandidateId}</span><div className="text-xs text-slate-500">{a.platform?.name ?? "—"}</div></Td>
+                      <Td><span className="font-mono text-xs">{a.externalCandidateId ?? "—"}</span><div className="text-xs text-slate-500">{a.platform?.name ?? "—"}</div></Td>
                       <Td><StatusBadge status={a.status} /></Td>
                       <Td>{fmtDate(a.assignmentDate)}</Td>
                     </tr>

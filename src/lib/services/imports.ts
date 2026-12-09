@@ -295,7 +295,8 @@ async function dryRun(actor: Actor, rows: { rowNumber: number; data: AssignmentR
     select: { code: true, projectId: true, candidateId: true, languageId: true, workTypeId: true, platformId: true, externalCandidateId: true, status: true },
   });
   const byScope = new Map(existing.map((a) => [`${a.projectId}|${a.candidateId}|${a.languageId}|${a.workTypeId}`, a]));
-  const byExt = new Map(existing.map((a) => [`${a.projectId}|${a.externalCandidateId}`, a]));
+  // External IDs are optional: only assignments that have one can collide on it.
+  const byExt = new Map(existing.filter((a) => a.externalCandidateId).map((a) => [`${a.projectId}|${a.externalCandidateId}`, a]));
 
   const summary: ValidationSummary = { total: rows.length, willCreate: 0, willUpdate: 0, duplicates: 0, invalid: 0, errorsByField: {}, issues: [], preview: [] };
   for (const row of rows) {
@@ -308,24 +309,24 @@ async function dryRun(actor: Actor, rows: { rowNumber: number; data: AssignmentR
     } else {
       const v = res.value;
       const scopeKey = `${v.projectId}|${v.candidateId}|${v.languageId}|${v.workTypeId}`;
-      const extKey = `${v.projectId}|${v.externalCandidateId}`;
+      const extKey = v.externalCandidateId ? `${v.projectId}|${v.externalCandidateId}` : null;
       const cur = byScope.get(scopeKey);
-      const extHolder = byExt.get(extKey);
+      const extHolder = extKey ? byExt.get(extKey) : undefined;
       if (extHolder && extHolder !== cur) {
         outcome = "invalid";
         errors = [{ field: "externalCandidateId", message: `External ID ${v.externalCandidateId} is already mapped to ${extHolder.code}` }];
-      } else if (cur && cur.status !== "REMOVED" && cur.externalCandidateId === v.externalCandidateId && cur.platformId === v.platformId) {
+      } else if (cur && cur.status !== "REMOVED" && (!v.externalCandidateId || cur.externalCandidateId === v.externalCandidateId) && cur.platformId === v.platformId) {
         outcome = mode === "UPSERT" ? "update" : "duplicate";
       } else if (cur && cur.status !== "REMOVED" && mode === "CREATE") {
         outcome = "invalid";
-        errors = [{ field: "externalCandidateId", message: `Already assigned as ${cur.code} with external ID ${cur.externalCandidateId}; use "Update existing" mode to change it` }];
+        errors = [{ field: "externalCandidateId", message: `Already assigned as ${cur.code}${cur.externalCandidateId ? ` with external ID ${cur.externalCandidateId}` : ""}; use "Update existing" mode to change it` }];
       } else {
         outcome = cur ? "update" : "create";
         // Track this row so later rows in the same file see it.
-        const synthetic = { code: `row ${row.rowNumber}`, projectId: v.projectId, candidateId: v.candidateId, languageId: v.languageId, workTypeId: v.workTypeId, platformId: v.platformId, externalCandidateId: v.externalCandidateId, status: "ASSIGNED" as const };
-        if (cur) byExt.delete(`${cur.projectId}|${cur.externalCandidateId}`);
+        const synthetic = { code: `row ${row.rowNumber}`, projectId: v.projectId, candidateId: v.candidateId, languageId: v.languageId, workTypeId: v.workTypeId, platformId: v.platformId, externalCandidateId: v.externalCandidateId ?? cur?.externalCandidateId ?? null, status: "ASSIGNED" as const };
+        if (cur && v.externalCandidateId && cur.externalCandidateId) byExt.delete(`${cur.projectId}|${cur.externalCandidateId}`);
         byScope.set(scopeKey, synthetic);
-        byExt.set(extKey, synthetic);
+        if (synthetic.externalCandidateId) byExt.set(`${v.projectId}|${synthetic.externalCandidateId}`, synthetic);
       }
     }
     if (outcome === "create") summary.willCreate++;

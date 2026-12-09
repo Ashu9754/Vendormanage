@@ -135,7 +135,7 @@ export default async function WorkPage({ searchParams }: PageProps<"/work">) {
                 <Td className="text-xs">{w.project.code}</Td>
                 <Td>{w.candidate.fullName}<div className="text-xs text-slate-500">{w.candidate.code}{w.vendor ? ` · ${w.vendor.name}` : ""}</div></Td>
                 <Td className="text-xs">{w.language.name}<div className="text-slate-500">{w.workType.name}</div></Td>
-                <Td className="font-mono text-xs">{w.assignment.externalCandidateId}</Td>
+                <Td className="font-mono text-xs">{w.assignment.externalCandidateId ?? "—"}</Td>
                 <Td className="tabular">{n(w.submittedQty)} <span className="text-[10px] text-slate-400">{w.unit === "HOURS" ? "h" : "u"}</span></Td>
                 <Td className="tabular">{n(w.approvedQty)}</Td>
                 <Td className="tabular font-medium">{n(w.finalApprovedQty)}</Td>

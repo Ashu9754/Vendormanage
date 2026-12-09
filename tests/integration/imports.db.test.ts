@@ -130,7 +130,7 @@ describe("bulk assignment engine (database)", () => {
       [project.code, d.code, "BEN-6", "", "Transcription", "", ""], // missing language
       [project.code, d.code, "TAM-1", "Tamil", "Transcription", "", ""], // unknown language
       [other.code, d.code, "OTH-1", "Hindi", "Transcription", "", ""], // language not in project
-      [project.code, e.code, "bad id!", "Bengali", "Transcription", "", ""], // invalid external ID
+      [project.code, e.code, "X".repeat(70), "Bengali", "Transcription", "", ""], // external ID too long
       [project.code, e.code, "HIN-10000", "Bengali", "Transcription", "", ""], // external ID mapped to another assignment
       [project.code, vendorCand.code, "BEN-9", "Bengali", "Transcription", "", ""], // vendor not on project
       [project.code, d.code, "BEN-10", "Bengali", "Transcription", vendor.code, ""], // vendor mismatch
@@ -149,7 +149,7 @@ describe("bulk assignment engine (database)", () => {
     expect(msg(7)).toMatch(/Language is required/);
     expect(msg(8)).toMatch(/Language "Tamil" is not recognised/);
     expect(msg(9)).toMatch(/Hindi is not a language of project/);
-    expect(msg(10)).toMatch(/External ID "bad id!" is invalid/);
+    expect(msg(10)).toMatch(/External ID "X+" is invalid/);
     expect(msg(11)).toMatch(/already mapped to ASN-/);
     expect(msg(12)).toMatch(/vendor .* is not assigned to project/i);
     expect(msg(13)).toMatch(/belongs to vendor|direct candidate/);

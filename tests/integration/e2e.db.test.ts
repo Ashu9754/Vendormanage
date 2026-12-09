@@ -131,7 +131,7 @@ describe("end-to-end business workflow (database)", () => {
     initialReportId = r.id;
     const recs = await prisma.workRecord.findMany({ where: { projectId: project.id }, include: { assignment: true } });
     expect(recs).toHaveLength(2);
-    for (const w of recs) work[w.assignment.externalCandidateId] = w.id;
+    for (const w of recs) work[w.assignment.externalCandidateId!] = w.id;
     expect(recs.every((w) => w.status === "SUBMITTED")).toBe(true);
     expect((await unmappedQueue(pm, {})).items.map((i) => i.externalCandidateId)).toEqual(["NEW-EN"]);
     expect(await prisma.notification.count({ where: { userId: pm.id, type: "mapping.required" } })).toBeGreaterThanOrEqual(1);

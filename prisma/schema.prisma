@@ -388,7 +388,7 @@ model CandidateAssignment {
   languageId          String
   workTypeId          String
   platformId          String? // external platform; defaults to the project's platform
-  externalCandidateId String // the candidate's ID on the external platform, e.g. HIN-78291
+  externalCandidateId String? // optional: the candidate's ID on the external platform (e.g. HIN-78291), exactly as the admin gives it
   assignmentDate      DateTime                   @default(dbgenerated("CURRENT_DATE")) @db.Date
   status              AssignmentStatus           @default(ASSIGNED)
   startDate           DateTime?                  @db.Date

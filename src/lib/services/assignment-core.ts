@@ -71,7 +71,7 @@ export interface ResolvedAssignment {
   workTypeId: string;
   workTypeName: string;
   platformId: string | null;
-  externalCandidateId: string;
+  externalCandidateId: string | null;
   assignmentDate: Date | null;
   status: AssignmentStatus;
   candidateRate: number | null;
@@ -197,7 +197,8 @@ export async function buildContext(
 
 // ─────────────── Value parsing ───────────────
 
-export const EXTERNAL_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._\-/#]{0,63}$/;
+/** Any printable ID the admin gives (no control characters), up to 64 characters. */
+export const EXTERNAL_ID_RE = /^[^\s\u0000-\u001f\u007f][^\u0000-\u001f\u007f]{0,63}$/;
 const ASSIGNABLE_PROJECT = ["DRAFT", "ACTIVE", "ON_HOLD"];
 
 /** Accepts YYYY-MM-DD, DD-MM-YYYY, DD/MM/YYYY, DD.MM.YYYY and Excel serial numbers. Returns UTC midnight. */
@@ -257,9 +258,9 @@ export function validateRow(
 
   if (!projectCode) errors.push({ field: "projectCode", message: "Project ID is required" });
   if (!candidateCode) errors.push({ field: "candidateCode", message: "Candidate ID is required" });
-  if (!externalId) errors.push({ field: "externalCandidateId", message: "External Candidate ID is required" });
-  else if (!EXTERNAL_ID_RE.test(externalId))
-    errors.push({ field: "externalCandidateId", message: `External ID "${externalId}" is invalid (letters, digits, . _ - / # only; max 64 chars)` });
+  // External ID is optional; when given it is stored exactly as entered.
+  if (externalId && !EXTERNAL_ID_RE.test(externalId))
+    errors.push({ field: "externalCandidateId", message: `External ID "${externalId.slice(0, 70)}" is invalid (at most 64 characters, no line breaks)` });
   if (!languageIn) errors.push({ field: "language", message: "Language is required" });
   if (!workTypeIn) errors.push({ field: "workType", message: "Work type is required" });
 
@@ -350,7 +351,7 @@ export function validateRow(
       projectId: project.id, projectCode: project.code, projectName: project.name, projectStatus: project.status,
       candidateId: cand.id, candidateCode: cand.code, candidateUserId: cand.userId, vendorId: cand.vendorId,
       languageId: language.id, languageName: language.name, workTypeId: workType.id, workTypeName: workType.name,
-      platformId, externalCandidateId: externalId,
+      platformId, externalCandidateId: externalId || null,
       assignmentDate: assignmentDate === "invalid" ? null : assignmentDate,
       status, ...rates,
     },
@@ -385,12 +386,13 @@ export interface MappingSource {
 /** Appends one row to the external-ID mapping history (inside the caller's transaction). */
 export async function recordMapping(
   tx: Tx,
-  a: { id: string; projectId: string; candidateId: string; languageId: string; platformId: string | null; externalCandidateId: string },
+  a: { id: string; projectId: string; candidateId: string; languageId: string; platformId: string | null; externalCandidateId: string | null },
   action: "CREATED" | "CHANGED" | "DEACTIVATED" | "REACTIVATED",
   actorId: string | null,
   src: { source: string; sourceRef?: string | null },
   previousExternalId?: string | null,
 ) {
+  if (!a.externalCandidateId) return; // no external ID yet: nothing to map
   await tx.externalIdMappingHistory.create({
     data: {
       assignmentId: a.id, projectId: a.projectId, candidateId: a.candidateId, languageId: a.languageId, platformId: a.platformId,
@@ -412,11 +414,13 @@ export async function writeAssignment(
     tx.candidateAssignment.findUnique({
       where: { projectId_candidateId_languageId_workTypeId: { projectId: r.projectId, candidateId: r.candidateId, languageId: r.languageId, workTypeId: r.workTypeId } },
     }),
-    tx.candidateAssignment.findUnique({
-      where: { projectId_externalCandidateId: { projectId: r.projectId, externalCandidateId: r.externalCandidateId } },
-      include: { candidate: { select: { code: true } }, language: { select: { name: true } }, workType: { select: { name: true } } },
-    }),
-    r.platformId
+    r.externalCandidateId
+      ? tx.candidateAssignment.findUnique({
+          where: { projectId_externalCandidateId: { projectId: r.projectId, externalCandidateId: r.externalCandidateId } },
+          include: { candidate: { select: { code: true } }, language: { select: { name: true } }, workType: { select: { name: true } } },
+        })
+      : null,
+    r.platformId && r.externalCandidateId
       ? tx.candidateAssignment.findFirst({
           where: { platformId: r.platformId, externalCandidateId: r.externalCandidateId, candidateId: { not: r.candidateId } },
           include: { candidate: { select: { code: true } }, project: { select: { code: true } } },
@@ -446,7 +450,8 @@ export async function writeAssignment(
   const fields = {
     vendorId: r.vendorId,
     platformId: r.platformId,
-    externalCandidateId: r.externalCandidateId,
+    // Optional: a blank external ID never clears one that is already set.
+    ...(r.externalCandidateId ? { externalCandidateId: r.externalCandidateId } : {}),
     status: r.status,
     candidateRate: dec(r.candidateRate),
     vendorRate: dec(r.vendorRate),
@@ -457,7 +462,7 @@ export async function writeAssignment(
   };
 
   if (existing) {
-    const sameKey = existing.externalCandidateId === r.externalCandidateId && existing.platformId === r.platformId;
+    const sameKey = (!r.externalCandidateId || existing.externalCandidateId === r.externalCandidateId) && existing.platformId === r.platformId;
     if (existing.status === "REMOVED") {
       // Re-adding a removed assignment reactivates it and keeps its permanent ASN ID.
       const a = await tx.candidateAssignment.update({
@@ -485,7 +490,7 @@ export async function writeAssignment(
     if (mode === "CREATE")
       throw new RowConflict([{
         field: "externalCandidateId",
-        message: `${r.candidateCode} is already assigned for ${r.languageName} / ${r.workTypeName} on ${r.projectCode} as ${existing.code} with external ID ${existing.externalCandidateId}. Use "Update existing" mode to change it.`,
+        message: `${r.candidateCode} is already assigned for ${r.languageName} / ${r.workTypeName} on ${r.projectCode} as ${existing.code}${existing.externalCandidateId ? ` with external ID ${existing.externalCandidateId}` : ""}. Use "Update existing" mode to change it.`,
       }]);
     const a = await tx.candidateAssignment.update({ where: { id: existing.id }, data: { ...fields, importId: importId ?? existing.importId } });
     await recordMapping(tx, a, "CHANGED", actorId, src, existing.externalCandidateId);

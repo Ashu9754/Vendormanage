@@ -92,6 +92,25 @@ describe("projects & assignments (database)", () => {
     expect(detail.vendorAssignments).toHaveLength(1);
   });
 
+  it("makes the external ID optional and stores it exactly as the admin gives it", async () => {
+    const p = await createProject(admin, { ...base(), status: "ACTIVE" });
+    const { candidate: c1 } = await createCandidate(admin, candidateInput(refs.en.id));
+    const { candidate: c2 } = await createCandidate(admin, candidateInput(refs.en.id));
+    const asg = (candidateId: string, ext?: string) => ({ candidateId, languageId: refs.en.id, workTypeId: refs.wt.id, ...(ext !== undefined ? { externalCandidateId: ext } : {}) });
+    // No external ID: allowed, and several assignments may have none.
+    const a = await assignCandidate(admin, p.id, asg(c1.id));
+    const b = await assignCandidate(admin, p.id, asg(c2.id, ""));
+    for (const x of [a, b]) expect((await prisma.candidateAssignment.findUniqueOrThrow({ where: { id: x.id } })).externalCandidateId).toBeNull();
+    expect(await prisma.externalIdMappingHistory.count({ where: { assignmentId: { in: [a.id, b.id] } } })).toBe(0);
+    // The same candidate, language and work type cannot be assigned twice, ID or not.
+    await expect(assignCandidate(admin, p.id, asg(c1.id))).rejects.toMatchObject({ status: 400 });
+    // Any admin-given ID is kept as typed (spaces and symbols included).
+    const { candidate: c3 } = await createCandidate(admin, candidateInput(refs.en.id));
+    const c = await assignCandidate(admin, p.id, asg(c3.id, "Worker 42 @Acme"));
+    expect((await prisma.candidateAssignment.findUniqueOrThrow({ where: { id: c.id } })).externalCandidateId).toBe("Worker 42 @Acme");
+    await expect(assignCandidate(admin, p.id, asg(c1.id, "x".repeat(65)))).rejects.toMatchObject({ status: 400 });
+  });
+
   it("only deletes unused drafts, and only the Super Admin deletes", async () => {
     const owner = await makeUser("SUPER_ADMIN");
     const draft = await createProject(admin, base());
